@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Peminjaman &amp; Approval — Sistem Peminjaman Alat &amp; Barang</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#495C95',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DBE1FF',
+        'light-on-secondary-container': '#182D63',
+        'light-tertiary': '#943700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDBCD',
+        'light-on-tertiary-container': '#360F00',
+        'light-error': '#BF0715',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000B',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAFAFA',
+        'light-surface-dim': '#E1E2ED',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container': '#EDEDF9',
+        'light-surface-container-high': '#E7E7F3',
+        'light-surface-container-highest': '#E1E2ED',
+        'light-on-surface': '#191B23',
+        'light-surface-variant': '#DFE1F4',
+        'light-on-surface-variant': '#434655',
+        'light-outline': '#737686',
+        'light-outline-variant': '#C3C6D7',
+        'light-inverse-surface': '#2E3039',
+        'light-inverse-on-surface': '#F0F0FB',
+        'light-inverse-primary': '#B4C5FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#331200',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Open Sans"', 'sans-serif'],
+        'label': ['"Open Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=Open+Sans:wght@400;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-[280px] lg:shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant min-h-[1024px] p-6 justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-8">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-12 h-12 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">SIMPAB</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Peminjaman Alat</span>
+          </div>
+        </div>
+
+        <nav aria-label="Navigasi Utama" class="flex flex-col gap-2">
+          <a href="Dashboard.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="Inventaris%20Alat.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg">Inventaris Alat</span>
+          </a>
+          <a href="Form%20Ajukan%20Peminjaman.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Ajukan Pinjam</span>
+          </a>
+          <a href="Daftar%20Peminjaman.html" aria-current="page" class="min-h-[52px] px-4 py-3 rounded-md flex items-center justify-between gap-2 bg-light-primary text-light-on-primary font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">assignment</span>
+              <span data-design-text-token="label-lg">Daftar Pinjam</span>
+            </span>
+            <span data-design-text-token="label-sm" class="inline-flex items-center justify-center min-w-[28px] h-[28px] px-2 rounded-full bg-light-surface-container-lowest text-light-primary font-headline text-label-sm tabular-nums">4</span>
+          </a>
+          <a href="Laporan%20%26%20Riwayat.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Laporan</span>
+          </a>
+          <a href="Manajemen%20Alat%20%26%20Kategori.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">build</span>
+            <span data-design-text-token="label-lg">Kelola Alat</span>
+          </a>
+          <a href="Log%20Aktivitas.html" class="min-h-[52px] px-4 py-3 rounded-md flex items-center gap-3 text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-headline text-label-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-secondary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">history</span>
+            <span data-design-text-token="label-lg">Log Aktivitas</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-6 border-t border-light-outline-variant flex flex-col gap-4">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-12 h-12 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-headline text-label-lg shrink-0">BS</div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-headline text-label-md text-light-on-surface">Budi Santoso</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Petugas</span>
+          </div>
+        </div>
+        <a href="Masuk.html" class="min-h-[48px] px-4 py-2 rounded-md flex items-center gap-3 text-light-error hover:bg-light-error-container font-headline text-label-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-error-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-md">Keluar</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-6 lg:p-8 pb-28 lg:pb-8 max-w-5xl mx-auto w-full flex flex-col gap-8">
+      <!-- Contextual Back Header -->
+      <header class="flex flex-col gap-4">
+        <a href="Daftar%20Peminjaman.html" class="inline-flex items-center gap-2 min-h-[48px] self-start px-4 py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-headline text-label-md hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-md">Kembali ke Daftar Peminjaman</span>
+        </a>
+
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+              Pengajuan #PJM-2026-041
+            </h1>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant">
+              Periksa rincian peminjam dan ketersediaan alat sebelum memberikan keputusan.
+            </p>
+          </div>
+          <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-light-warning-container text-light-on-warning-container font-headline text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Menunggu Persetujuan</span>
+          </span>
+        </div>
+      </header>
+
+      <!-- Big Detail Cards -->
+      <section aria-label="Detail Pengajuan" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 lg:p-8 shadow-sm flex flex-col gap-5">
+          <header class="flex items-center gap-3 pb-4 border-b border-light-outline-variant">
+            <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">person</span>
+            <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Informasi Peminjam</h2>
+          </header>
+          <dl class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Nama Lengkap</dt>
+              <dd data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Siti Rahmawati</dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Username &amp; Peran</dt>
+              <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">siti.rahmawati · Peminjam (Aktif)</dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Catatan Keperluan</dt>
+              <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Rapat evaluasi program kerja semester di Aula Gedung A.</dd>
+            </div>
+          </dl>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 lg:p-8 shadow-sm flex flex-col gap-5">
+          <header class="flex items-center gap-3 pb-4 border-b border-light-outline-variant">
+            <span class="material-symbols-outlined text-headline-sm text-light-primary" aria-hidden="true">inventory_2</span>
+            <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Alat &amp; Jadwal Pinjam</h2>
+          </header>
+          <dl class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Nama Alat</dt>
+              <dd data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Proyektor Epson EB-X500</dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Kode &amp; Jumlah</dt>
+              <dd data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">ALT-0014 · <strong>1 unit</strong> (Stok tersedia: 6)</dd>
+            </div>
+            <div class="flex flex-col gap-1">
+              <dt data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tanggal Pinjam — Rencana Kembali</dt>
+              <dd data-design-text-token="title-md" class="font-headline text-title-md text-light-primary tabular-nums">29 Nov 2026 — 02 Des 2026 (3 hari)</dd>
+            </div>
+          </dl>
+        </article>
+      </section>
+
+      <!-- Two Large Approval Action Buttons -->
+      <section aria-label="Keputusan Petugas" class="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6 lg:p-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-6">
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Keputusan Persetujuan</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Stok alat mencukupi dan peminjam tidak memiliki tunggakan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="Daftar%20Peminjaman.html" data-component-id="button-success" data-component-type="button" data-component-variant="success" class="inline-flex items-center justify-center gap-3 min-h-[56px] px-8 py-4 rounded-md bg-light-success text-light-on-success font-headline text-title-md hover:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-success-container">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="title-md">Setujui</span>
+          </a>
+          <button type="button" onclick="document.getElementById(&#39;reject-modal&#39;).classList.remove(&#39;hidden&#39;)" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" class="inline-flex items-center justify-center gap-3 min-h-[56px] px-8 py-4 rounded-md bg-light-error text-light-on-error font-headline text-title-md hover:opacity-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-light-error-container cursor-pointer">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">cancel</span>
+            <span data-design-text-token="title-md">Tolak</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reject Modal with Catatan Textarea -->
+  <div id="reject-modal" role="dialog" aria-modal="true" aria-labelledby="reject-modal-title" class="hidden fixed inset-0 z-50 bg-light-scrim/50 flex items-center justify-center p-6">
+    <div class="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-8 shadow-lg flex flex-col gap-6">
+      <header class="flex items-center justify-between gap-4">
+        <h2 id="reject-modal-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Alasan Penolakan</h2>
+        <button type="button" onclick="document.getElementById(&#39;reject-modal&#39;).classList.add(&#39;hidden&#39;)" aria-label="Tutup dialog" class="min-w-[48px] min-h-[48px] rounded-md bg-light-surface-container-low text-light-on-surface flex items-center justify-center cursor-pointer">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <label class="flex flex-col gap-2">
+        <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface">Catatan untuk Peminjam</span>
+        <textarea rows="4" placeholder="Tuliskan alasan penolakan agar peminjam memahami tindak lanjutnya..." class="w-full p-4 rounded-md bg-light-surface-container-lowest border-2 border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-error focus:ring-4 focus:ring-light-error-container focus:outline-none"></textarea>
+      </label>
+      <div class="flex flex-wrap items-center justify-end gap-4">
+        <button type="button" onclick="document.getElementById(&#39;reject-modal&#39;).classList.add(&#39;hidden&#39;)" class="min-h-[52px] px-6 py-3 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-headline text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg">Batal</span>
+        </button>
+        <a href="Daftar%20Peminjaman.html" class="inline-flex items-center justify-center min-h-[52px] px-6 py-3 rounded-md bg-light-error text-light-on-error font-headline text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">Konfirmasi Penolakan</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Navigasi Bawah" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface-container-lowest border-t border-light-outline-variant flex items-center justify-around px-2 py-2">
+    <a href="Dashboard.html" class="min-h-[56px] px-3 py-1 flex flex-col items-center justify-center gap-1 text-light-on-surface-variant font-headline text-label-sm">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+      <span data-design-text-token="label-sm">Beranda</span>
+    </a>
+    <a href="Inventaris%20Alat.html" class="min-h-[56px] px-3 py-1 flex flex-col items-center justify-center gap-1 text-light-on-surface-variant font-headline text-label-sm">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+      <span data-design-text-token="label-sm">Inventaris</span>
+    </a>
+    <a href="Form%20Ajukan%20Peminjaman.html" class="min-h-[56px] px-3 py-1 flex flex-col items-center justify-center gap-1 text-light-on-surface-variant font-headline text-label-sm">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_circle</span>
+      <span data-design-text-token="label-sm">Pinjam</span>
+    </a>
+    <a href="Daftar%20Peminjaman.html" aria-current="page" class="min-h-[56px] px-3 py-1 flex flex-col items-center justify-center gap-1 text-light-primary font-headline text-label-sm">
+      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">assignment</span>
+      <span data-design-text-token="label-sm">Daftar</span>
+    </a>
+  </nav>
+
+
+</body></html>

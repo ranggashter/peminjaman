@@ -1,0 +1,8 @@
+{
+  "name": "peminjaman/peminjaman-api",
+  "description": "Backend PHP native untuk Sistem Peminjaman Alat & Barang (skema db_peminjaman_alat, lihat ../../erd.md)",
+  "type": "project",
+  "license": "proprietary",
+  "require": { "php": ">=8.2" },
+  "autoload": { "psr-4": { "Peminjaman\\": "src/" } }
+}
