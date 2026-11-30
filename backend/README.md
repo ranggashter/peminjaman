@@ -40,7 +40,8 @@ GET  /api/health
 POST /api/auth/login      POST /api/auth/logout      GET /api/auth/me
 GET  /api/dashboard/{role}
 GET  /api/alat            POST/PATCH/DELETE /api/alat[...]      (mutasi admin)
-GET  /api/kategori
+GET  /api/kategori        POST/PATCH/DELETE /api/kategori[...]   (mutasi admin)
+GET  /api/users           POST/PATCH/DELETE /api/users[...]      (admin, password tidak dikembalikan)
 GET  /api/peminjaman      GET /api/peminjaman/mine   GET /api/peminjaman/{id}   POST /api/peminjaman
 POST /api/peminjaman/{id}/setujui   POST /api/peminjaman/{id}/tolak           (admin|petugas)
 GET  /api/pengembalian    POST /api/pengembalian                                (admin|petugas)
