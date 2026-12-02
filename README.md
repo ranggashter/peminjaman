@@ -104,6 +104,8 @@ peminjaman/
 | `backend/pages/*.php` | Halaman server-rendered lama: dashboard, alat, cetak barcode, peminjaman, pengembalian, backup & restore. |
 | `backend/assets/` | Style & JS halaman PHP lama. |
 | `backend/spa/` | Hasil build frontend React. |
+| `backend/.env` | Konfigurasi lokal database (jangan di-commit). |
+| `backend/README.md` | Dokumentasi backend: struktur, API, aturan bisnis. |
 
 ### Frontend React (`frontend/`)
 
@@ -127,6 +129,13 @@ peminjaman/
 | `frontend/src/pages/Laporan.jsx` | Laporan peminjaman + ringkasan + export CSV. |
 | `frontend/src/pages/LogAktivitas.jsx` | Tabel log aktivitas. |
 | `frontend/src/pages/BackupRestore.jsx` | Download & restore backup. |
+| `frontend/src/main.jsx` | Entry React: render `<App/>` (dengan `AuthProvider`) ke `#root`. |
+| `frontend/src/index.css` | Reset/dasar & styling body. |
+| `frontend/src/App.css` | Style legacy Vite (belum dipakai; tidak dipakai). |
+| `frontend/index.html` | File HTML entry React: meta, Tailwind, `#root`, script Vite. |
+| `frontend/vite.config.js` | Konfigurasi Vite: React plugin, base `'./'`, proxy API, build ke `backend/spa`. |
+| `frontend/package.json` | Konfigurasi proyek frontend: script dev/build/lint, dependensi React/Vite/Tailwind. |
+| `frontend/public/` | Ikon & asset publik yang di-copy ke `backend/spa/` saat build. |
 
 ---
 
