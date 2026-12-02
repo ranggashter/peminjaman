@@ -1,19 +1,38 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+
+/**
+ * Router hash (#/path?query) agar SPA tetap berjalan saat di-host statis
+ * di dalam XAMPP tanpa perlu rewrite rule Apache.
+ */
+export function normalize(to) {
+  const raw = String(to || '/').trim()
+  return raw.startsWith('/') ? raw : '/' + raw
+}
+
+export function currentRoute() {
+  const raw = window.location.hash.replace(/^#/, '')
+  return normalize(raw || '/masuk')
+}
 
 export function navigate(to) {
-  window.history.pushState({}, '', to)
-  window.dispatchEvent(new Event('routechange'))
+  const target = '#' + normalize(to)
+  if (window.location.hash === target) {
+    window.dispatchEvent(new Event('routechange'))
+    return
+  }
+  window.location.hash = target
 }
 
 export function Link({ to, children, onClick, ...props }) {
   return (
     <a
-      href={to}
+      href={'#' + normalize(to)}
       {...props}
-      onClick={(e) => {
-        if (onClick) onClick(e)
-        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-        e.preventDefault()
+      onClick={(event) => {
+        if (onClick) onClick(event)
+        if (event.defaultPrevented) return
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
         navigate(to)
       }}
     >
@@ -23,19 +42,27 @@ export function Link({ to, children, onClick, ...props }) {
 }
 
 export function useRoute() {
-  const [path, setPath] = useState(() => window.location.pathname)
+  const [route, setRoute] = useState(currentRoute)
+
   useEffect(() => {
-    const h = () => setPath(window.location.pathname)
-    window.addEventListener('popstate', h)
-    window.addEventListener('routechange', h)
+    const handler = () => setRoute(currentRoute())
+    window.addEventListener('hashchange', handler)
+    window.addEventListener('routechange', handler)
     return () => {
-      window.removeEventListener('popstate', h)
-      window.removeEventListener('routechange', h)
+      window.removeEventListener('hashchange', handler)
+      window.removeEventListener('routechange', handler)
     }
   }, [])
-  return path
+
+  const [path, queryString = ''] = route.split('?')
+  return { path: normalize(path || '/masuk'), query: new URLSearchParams(queryString), route }
 }
 
 export function useNavigate() {
   return useCallback((to) => navigate(to), [])
+}
+
+export function queryValue(name) {
+  const [, queryString = ''] = currentRoute().split('?')
+  return new URLSearchParams(queryString).get(name) || ''
 }

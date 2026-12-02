@@ -1,61 +1,131 @@
-# Backend PHP native (sederhana) — Sistem Peminjaman Alat & Barang
+# Backend SIMPAB — PHP Native Sederhana
 
-API JSON **PHP 8.2 native tanpa framework**. Satu `public/index.php`; tanpa controller terpisah; PDO prepared statements; session; role dari `users` (server-authoritative). Skema `../database/schema.sql`, `../erd.md`, seed `../database/seed.sql`.
+Backend aplikasi **Sistem Peminjaman Alat & Barang** dengan PHP 8.2 native, tanpa framework. Backend menyediakan:
+
+- **API JSON** (`api.php`) yang dipakai frontend React.
+- **Halaman PHP lama** yang masih berfungsi sebagai alternatif.
+
+Semua logika tetap di PHP: PDO prepared statement, session login, role dari tabel `users`, transaksi stok, CSRF, dan backup/restore.
 
 ## Struktur
 
-```
-public/index.php   front controller + router sederhana + semua route + env + json + session + CORS
-src/Database.php   PDO tunggal
-src/Auth.php       session + login + password_verify (password_hash + legacy SHA2) + requireAuth/requireRole
-src/Peminjaman.php logika bisnis erd.md + transaksi + FOR UPDATE
-.env.example       konfigurasi
-composer.json      PSR-4 (opsional; autoloader sendiri sudah ada)
+```text
+backend/
+├── config/
+│   └── db.php                 # baca .env + koneksi PDO (fungsi db())
+├── includes/
+│   ├── auth.php               # session, login/logout, require_login/require_role
+│   ├── functions.php          # helper: escape, URL, flash, CSRF, format, query, nav
+│   ├── layout.php             # layout halaman PHP lama
+│   └── backup.php             # dump database + parser file .sql
+├── pages/                     # halaman PHP lama
+│   ├── dashboard.php          # ringkasan per role
+│   ├── alat.php               # CRUD alat & kategori (admin) / inventaris
+│   ├── cetak_barcode.php      # label Code39 per unit (admin)
+│   ├── peminjaman.php         # ajukan, daftar, detail, approval
+│   ├── pengembalian.php       # proses pengembalian + denda
+│   └── backup_restore.php     # download & restore .sql (admin)
+├── api.php                    # API JSON untuk frontend React
+├── spa/                       # hasil build React (npm run build)
+├── assets/                    # aset halaman PHP lama
+├── login.php                  # halaman masuk PHP lama
+├── logout.php                 # keluar (POST + CSRF)
+├── index.php                  # redirect ke React (spa/)
+├── .env                       # konfigurasi lokal (jangan di-commit)
+└── .env.example
 ```
 
 ## Menjalankan
 
-```bash
-mysql -u root -e "CREATE DATABASE IF NOT EXISTS db_peminjaman_alat CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
-mysql -u root db_peminjaman_alat < ../database/schema.sql   # DB KOSONG saja!
-mysql -u root db_peminjaman_alat < ../database/seed.sql     # opsional; akun demo (kata sandi "password", JANGAN produksi)
-cp .env.example .env                                        # isi DB_*; jangan commit; jangan root di production
-php -S 127.0.0.1:8000 -t public                             # http://127.0.0.1:8000/api/health
-```
+1. Siapkan database dari folder `../database`:
 
-Frontend React (`../frontend`) proxy `/api`→`:8000`. `composer install` opsional (tidak ada dependency).
+   ```bash
+   mysql -u root -e "CREATE DATABASE IF NOT EXISTS db_peminjaman_alat CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+   mysql -u root db_peminjaman_alat < ../database/schema.sql
+   mysql -u root db_peminjaman_alat < ../database/seed.sql
+   ```
 
-**JANGAN menjalankan `schema.sql` pada DB berisi data**: memuat `DROP FUNCTION/PROCEDURE/TRIGGER IF EXISTS` + `CREATE OR REPLACE VIEW`. Skema hanya untuk DB kosong/test; `DROP DATABASE` test hanya di lingkungan yang Anda kendalikan.
+2. Salin konfigurasi:
 
-## Login sederhana
+   ```bash
+   cp .env.example .env
+   ```
 
-`POST /api/auth/login {username, password}` → `users` + `password_verify`. Role dari DB, **bukan** dari body. Balasan `200 {user}` (tanpa `password`) atau **`401 {message}` JSON**, **bukan 500**, bila kredensial salah/akun nonaktif/DB belum siap. `POST /api/auth/logout`, `GET /api/auth/me`. Session `httponly` + `sameSite=Lax`, `session_regenerate_id`. Seed `database/seed.sql`: `rudi.admin`/`budi.santoso`/`siti.rahmawati`, kata sandi `password`. Catatan: `erd.md` menulis `SHA2 hash`; saya pakai `password_hash()` + dukung SHA2-256 legacy. **Tidak** menyimpan kata sandi plain.
+   Sesuaikan `DB_USERNAME` / `DB_PASSWORD` bila perlu.
 
-**Kesederhanaan:** tidak ada CSRF (tambahkan bila butuh); role guard `Auth::requireRole`, mutasi `POST/PATCH/DELETE` tetap butuh session; DB `root` ditolak di production.
+3. Jalankan dari folder `backend`:
 
-## Endpoint
+   ```bash
+   php -S 127.0.0.1:8000
+   ```
 
-```
-GET  /api/health
-POST /api/auth/login      POST /api/auth/logout      GET /api/auth/me
-GET  /api/dashboard/{role}
-GET  /api/alat            POST/PATCH/DELETE /api/alat[...]      (mutasi admin)
-GET  /api/kategori        POST/PATCH/DELETE /api/kategori[...]   (mutasi admin)
-GET  /api/users           POST/PATCH/DELETE /api/users[...]      (admin, password tidak dikembalikan)
-GET  /api/peminjaman      GET /api/peminjaman/mine   GET /api/peminjaman/{id}   POST /api/peminjaman
-POST /api/peminjaman/{id}/setujui   POST /api/peminjaman/{id}/tolak           (admin|petugas)
-GET  /api/pengembalian    POST /api/pengembalian                                (admin|petugas)
-GET  /api/log                                                                    (admin)
-GET  /api/laporan/peminjaman   GET /api/laporan/inventaris                       (admin|petugas)
-```
+   Buka **http://127.0.0.1:8000/** — otomatis diarahkan ke frontend React di `spa/`.
 
-## Aturan bisnis (`erd.md`, `src/Peminjaman.php`)
+   Alternatif dengan XAMPP: buka
+   `http://localhost/tugas_pak_hendrik/peminjaman/backend/`.
 
-`id_user` dari session. Kuota `fn_pinjam_aktif<3`. `jumlah>0`. `tgl_kembali_rencana>=tgl_pinjam`. `setujui` kunci `FOR UPDATE`, `status=menunggu`, `stok>=jumlah`, kurangi stok, rollback. `tolak` hanya `menunggu`. Pengembalian hanya `disetujui`, `hari_terlambat=max(0,DATEDIFF)`, `denda=hari*jumlah*2000`, `UNIQUE id_peminjaman`; **restore stok + `dikembalikan` via `trg_pengembalian_ai`**. Jangan update stok manual sekaligus trigger; pilih satu sumber kebenaran. Trigger `trg_*`, view `v_*` lihat `schema.sql`.
+   Jika ingin mengubah tampilan React, jalankan Vite dari folder `../frontend`:
 
-## Cek
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-```bash
-php -l public/index.php
-find src -name '*.php' -print0 | xargs -0 -n1 php -l
-```
+   Vite mem-proxy API ke PHP. Untuk memperbarui `backend/spa/`, jalankan `npm run build`.
+
+## Akun Demo
+
+Dari `database/seed.sql` (kata sandi semua: `password`):
+
+| Role | Username |
+|---|---|
+| Admin | `rudi.admin` |
+| Petugas | `budi.santoso` |
+| Peminjam | `siti.rahmawati` |
+
+> Akun ini hanya untuk pengembangan. Hapus/ganti sebelum produksi.
+
+## Hak Akses Halaman
+
+| Halaman | Admin | Petugas | Peminjam |
+|---|---|---|---|
+| `dashboard.php` | ✅ | ✅ | ✅ |
+| `alat.php` | CRUD | lihat | lihat |
+| `cetak_barcode.php` | ✅ | - | - |
+| `peminjaman.php` | semua + approval | semua + approval | milik sendiri |
+| `pengembalian.php` | ✅ | ✅ | - |
+| `backup_restore.php` | ✅ | - | - |
+
+## API JSON
+
+Frontend React memakai `api.php?route=...` dengan session cookie yang sama seperti halaman PHP.
+
+- `GET /auth/me` → `{ user, csrf }`; `POST /auth/login`, `POST /auth/logout`.
+- `GET /dashboard/{role}`, `GET /alat`, `GET /kategori`, `GET /peminjaman`, `GET /pengembalian`, `GET /users`, `GET /log`, `GET /laporan/peminjaman`.
+- Mutasi: `POST/PATCH/DELETE /alat`, `/kategori`, `/users`; `POST /peminjaman`, `/peminjaman/{id}/setujui`, `/peminjaman/{id}/tolak`, `/pengembalian`; `POST /backup/restore`.
+- Download backup: `GET /backup/download` (admin).
+- Semua mutasi wajib header `X-CSRF-Token` dari `/auth/me` atau `/auth/login`.
+
+## Aturan Bisnis
+
+- Identitas user diambil dari session, bukan dari input form.
+- Maksimal **3 peminjaman aktif** (`menunggu` + `disetujui`) per peminjam.
+- `tgl_kembali_rencana >= tgl_pinjam` dan `jumlah > 0`.
+- Approval hanya untuk status `menunggu`; stok dicek dan dikurangi dalam transaksi + `FOR UPDATE`.
+- Pengembalian hanya untuk status `disetujui`; satu peminjaman hanya boleh punya satu pengembalian.
+- Keterlambatan: `max(0, DATEDIFF(tgl_kembali, tgl_kembali_rencana))`.
+- Denda: `hari_terlambat × jumlah × Rp 2.000`.
+- Stok dipulihkan oleh trigger `trg_pengembalian_ai`. Bila trigger tidak terpasang, aplikasi memulihkan stok secara manual (tidak dobel).
+- Halaman PHP lama memakai token CSRF form; API memakai header `X-CSRF-Token`. Password mendukung `password_hash()` dan legacy SHA2-256.
+
+## Backup & Restore
+
+- **Download** menghasilkan file `.sql` berisi struktur tabel + data + trigger + view (klausa `DEFINER` dihapus agar bisa dipulihkan dengan user database lain).
+- **Restore** menerima file `.sql` (maks. 10 MB), mendukung `DELIMITER` untuk trigger/procedure, dan menonaktifkan foreign key check selama proses.
+- Restore menimpa data saat ini. Selalu unduh backup terbaru sebelum restore.
+
+## Catatan
+
+- Jangan memakai akun database `root` di production (`DB_ALLOW_ROOT=false`).
+- Jangan commit file `.env`.
+- Trigger dan view berasal dari `../database/schema.sql`.

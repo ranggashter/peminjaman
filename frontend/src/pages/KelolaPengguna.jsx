@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Layout, getRole } from '../layout.jsx'
+import { Layout } from '../layout.jsx'
+import { useAuth } from '../auth.jsx'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../api.js'
 
 const ROLES = ['admin', 'petugas', 'peminjam']
@@ -9,7 +10,8 @@ const inputCls = 'w-full min-h-[44px] px-3 py-2 rounded-md bg-light-surface-cont
 const btn = 'min-h-[44px] px-4 py-2 rounded-md font-headline text-label-md cursor-pointer transition-colors duration-state-change'
 
 export default function KelolaPengguna() {
-  const role = getRole()
+  const { user } = useAuth()
+  const role = user?.role
   const [rows, setRows] = useState([])
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')

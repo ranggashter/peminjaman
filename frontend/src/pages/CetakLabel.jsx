@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Layout, getRole } from '../layout.jsx'
+import { Layout } from '../layout.jsx'
+import { useAuth } from '../auth.jsx'
 import { apiGet } from '../api.js'
 
 // Code39 sederhana untuk render barcode bergaris (SVG), tanpa dependency eksternal.
@@ -35,7 +36,8 @@ function Barcode({ value }) {
 }
 
 export default function CetakLabel() {
-  const role = getRole()
+  const { user } = useAuth()
+  const role = user?.role
   const [items, setItems] = useState([])
   const [err, setErr] = useState('')
   const [selected, setSelected] = useState({})

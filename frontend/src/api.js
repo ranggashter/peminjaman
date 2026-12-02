@@ -1,14 +1,23 @@
-// API client untuk backend PHP native.
-// - development: Vite proxy '/api' -> backend (lihat vite.config.js)
-// - production : same-origin '/api'
-const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '')
+// Klien API untuk backend PHP native (backend/api.php).
+// - development : Vite mem-proxy /api.php ke PHP (lihat vite.config.js)
+// - production  : SPA berada di backend/spa/, jadi ../api.php menunjuk backend/api.php
+const API_BASE = (import.meta.env.VITE_API_BASE || '../api.php').replace(/\/$/, '')
 
-function joinPath(base, path) {
+let csrfToken = ''
+
+export function setCsrfToken(token) {
+  csrfToken = token || ''
+}
+
+export function apiUrl(path) {
   if (/^https?:\/\//.test(path)) return path
-  const p = path.startsWith('/') ? path : '/' + path
-  if (base.endsWith('/api') && p.startsWith('/api/')) return base + p.slice(4)
-  if (base && (p === base || p.startsWith(base + '/'))) return p
-  return base + p
+  const [routePart, queryString = ''] = String(path).split('?')
+  // Dukung pemanggilan lama yang masih memakai prefix /api.
+  const normalizedRoute = routePart.replace(/^\/api(?=\/|$)/, '') || '/'
+  const params = new URLSearchParams(queryString)
+  params.set('route', normalizedRoute)
+  const separator = API_BASE.includes('?') ? '&' : '?'
+  return `${API_BASE}${separator}${params.toString()}`
 }
 
 export class ApiError extends Error {
@@ -21,18 +30,49 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, headers = {}, signal } = {}) {
-  const opts = { method, credentials: 'same-origin', signal, headers: { Accept: 'application/json', ...headers } }
-  if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body) }
+  const opts = {
+    method,
+    credentials: 'include',
+    signal,
+    headers: { Accept: 'application/json', ...headers },
+  }
 
-  const res = await fetch(joinPath(API_BASE, path), opts)
+  if (body instanceof FormData) {
+    opts.body = body
+  } else if (body !== undefined) {
+    opts.headers['Content-Type'] = 'application/json'
+    opts.body = JSON.stringify(body)
+  }
+
+  if (csrfToken && method !== 'GET') {
+    opts.headers['X-CSRF-Token'] = csrfToken
+  }
+
+  let res
+  try {
+    res = await fetch(apiUrl(path), opts)
+  } catch {
+    throw new ApiError('Tidak bisa menghubungi backend PHP. Pastikan server berjalan.', 0, null)
+  }
+
   const text = await res.text()
   let data = null
-  if (text) { try { data = JSON.parse(text) } catch { data = { message: text } } }
-  if (!res.ok) throw new ApiError((data && (data.message || data.error)) || res.statusText || 'Permintaan gagal', res.status, data)
+  if (text) {
+    try { data = JSON.parse(text) } catch { data = { message: text } }
+  }
+
+  if (res.status === 401) {
+    window.dispatchEvent(new Event('simpab-unauth'))
+  }
+
+  if (!res.ok) {
+    throw new ApiError((data && (data.message || data.error)) || res.statusText || 'Permintaan gagal.', res.status, data)
+  }
+
   return data
 }
 
-export const apiGet = (p) => api(p)
-export const apiPost = (p, body) => api(p, { method: 'POST', body })
-export const apiPatch = (p, body) => api(p, { method: 'PATCH', body })
-export const apiDelete = (p) => api(p, { method: 'DELETE' })
+export const apiGet = (path) => api(path)
+export const apiPost = (path, body) => api(path, { method: 'POST', body })
+export const apiPatch = (path, body) => api(path, { method: 'PATCH', body })
+export const apiDelete = (path) => api(path, { method: 'DELETE' })

@@ -1,105 +1,44 @@
 # SIMPAB — Sistem Peminjaman Alat & Barang
 
-Aplikasi web untuk mengelola peminjaman alat dan barang secara terpusat. Cocok digunakan untuk kebutuhan sekolah, kampus, laboratorium, atau instansi yang ingin mencatat proses pinjam-meminjam dengan lebih rapi, transparan, dan mudah dilacak.
+Aplikasi web untuk mengelola peminjaman alat dan barang: data alat, pengajuan, approval, pengembalian, denda, label barcode, serta backup data. Backend memakai **PHP 8.2 native** (tanpa framework) dan **MySQL/MariaDB**; tampilan memakai **React (Vite)**.
 
-Project ini dibangun dengan **React + Vite** di sisi frontend, **PHP native** di sisi backend, dan **MySQL/MariaDB** sebagai database.
-
----
-
-## Daftar Isi
-
-- [Gambaran Umum](#gambaran-umum)
-- [Fitur Utama](#fitur-utama)
-- [Alur Per Role](#alur-per-role)
-- [Teknologi](#teknologi)
-- [Struktur Project](#struktur-project)
-- [Persiapan & Instalasi](#persiapan--instalasi)
-- [Akun Demo](#akun-demo)
-- [Cara Menggunakan](#cara-menggunakan)
-- [Scan Barcode & Cetak Label](#scan-barcode--cetak-label)
-- [Aturan Bisnis](#aturan-bisnis)
-- [API Ringkas](#api-ringkas)
-- [Troubleshooting](#troubleshooting)
-- [Catatan Keamanan](#catatan-keamanan)
-- [Dokumentasi Terkait](#dokumentasi-terkait)
+Frontend React berkomunikasi dengan backend melalui API JSON di `backend/api.php`. Backend tetap bertanggung jawab penuh atas session, role, validasi, transaksi stok, dan aturan bisnis.
 
 ---
 
-## Gambaran Umum
+## Fitur
 
-**SIMPAB** membantu menggantikan pencatatan peminjaman manual menjadi sistem digital. Dengan aplikasi ini, admin dapat mengelola data master, petugas dapat memproses approval dan pengembalian, sedangkan peminjam dapat mengajukan pinjaman dan memantau statusnya.
+### Berdasarkan Role
 
-### Yang bisa dikelola
-
-- Data alat/barang, kategori, dan pengguna
-- Pengajuan peminjaman alat
-- Persetujuan/penolakan oleh petugas atau admin
-- Pengembalian barang dan perhitungan denda
-- Label barcode alat dan proses scan barcode
-- Laporan peminjaman/inventaris serta log aktivitas
-
----
-
-## Fitur Utama
-
-### 1. Dashboard Berdasarkan Role
-Setiap role melihat ringkasan yang relevan dengan tugasnya:
-- **Admin**: total peminjaman, produktivitas petugas, stok barang, ringkasan data terbaru.
-- **Petugas**: tugas approval pending, disetujui/ditolak/dikembalikan, grafik, dan riwayat.
-- **Peminjam**: status pengajuan, barang sedang dipinjam, jatuh tempo, riwayat, dan total denda.
-
-### 2. Manajemen Data Master (Admin)
-Admin dapat melakukan CRUD untuk:
-- **Alat/Barang**: kode, barcode, nama, kategori, stok, kondisi, keterangan.
-- **Kategori**: nama kategori dan deskripsi.
-- **Pengguna**: nama, username, password, role, no. telepon, status aktif/nonaktif.
-
-### 3. Proses Peminjaman
-- Peminjam mengajukan peminjaman dengan memilih alat, jumlah, tanggal pinjam, dan rencana kembali.
-- Status awal pengajuan: **Menunggu**.
-- Petugas/Admin dapat **menyetujui** atau **menolak** pengajuan.
-
-### 4. Pengembalian & Denda
-- Pengembalian diproses oleh petugas/admin.
-- Sistem menghitung keterlambatan dan denda otomatis.
-- Stok alat dikembalikan sesuai aturan database/aplikasi.
-
-### 5. Cetak Label Barcode
-- Admin dapat memilih alat dan mencetak label.
-- Jumlah label default mengikuti **stok** alat.
-- Setiap salinan label memiliki **ID unik** meskipun barangnya sama (contoh: `PRJ-001-U01`, `PRJ-001-U02`).
-- Label menampilkan barcode bergaris (Code39), kode, nama, dan kategori.
-
-### 6. Scan Barcode ke Form Peminjaman
-- Scanner barcode mode **keyboard wedge** dapat digunakan.
-- Saat barcode alat terbaca, aplikasi otomatis membuka form pengajuan peminjaman dan memilih alat yang sesuai.
-
-### 7. Laporan & Log Aktivitas
-- Laporan peminjaman dan inventaris untuk admin/petugas.
-- Log aktivitas untuk memantau perubahan/aksi penting (admin).
-
----
-
-## Alur Per Role
-
-| Role | Fokus Tugas | Akses Utama |
+| Role | Fokus | Halaman |
 |---|---|---|
-| **Admin** | Mengelola master data dan memantau seluruh sistem | Dashboard, Kelola Alat, Kelola Pengguna, Data Peminjaman, Laporan, Log, Cetak Label |
-| **Petugas** | Memproses approval dan pengembalian | Dashboard, Approval Peminjaman, Pengembalian |
-| **Peminjam** | Mengajukan dan memantau pinjaman sendiri | Dashboard, Inventaris Alat, Ajukan Pinjam, Peminjaman Saya |
+| **Admin** | Kelola data master, label barcode, backup | Dashboard, Kelola Alat & Kategori, Cetak Barcode, Data Peminjaman, Pengembalian, Backup & Restore |
+| **Petugas** | Approval & pengembalian | Dashboard, Approval Peminjaman, Pengembalian, Inventaris |
+| **Peminjam** | Ajukan & pantau pinjaman | Dashboard, Inventaris Alat, Peminjaman Saya |
+
+### Utama
+
+1. **Dashboard per role** — ringkasan jumlah peminjaman, status, jatuh tempo, denda, dan stok.
+2. **CRUD alat & kategori** — kode, barcode, nama, stok, kondisi, keterangan.
+3. **Peminjaman** — ajukan, lihat detail, setujui, tolak; kuota maksimal 3 peminjaman aktif.
+4. **Pengembalian** — catat kondisi, hitung keterlambatan & denda otomatis, stok dipulihkan.
+5. **Cetak label barcode** — Code39, ID unik per unit (`KODE-U01`, `KODE-U02`).
+6. **Scan barcode** — scanner keyboard wedge mengisi form peminjaman otomatis.
+7. **Backup & restore** — unduh seluruh data ke `.sql`, pulihkan dari file `.sql`.
 
 ---
 
 ## Teknologi
 
-| Layer | Teknologi | Keterangan |
-|---|---|---|
-| Frontend | React 19, Vite | UI SPA, routing sederhana |
-| Styling | Tailwind CSS (CDN) | Styling utility class |
-| Linting | oxlint | Pemeriksaan kode frontend |
-| Backend | PHP 8.2 native | API JSON, tanpa framework |
-| Database | MySQL / MariaDB | InnoDB, utf8mb4 |
-| Auth | PHP Session | Login berbasis session server-side |
+| Layer | Teknologi |
+|---|---|
+| Backend | PHP 8.2 native, PDO prepared statements, API JSON |
+| Database | MySQL / MariaDB (InnoDB, utf8mb4) |
+| Auth | PHP Session + role dari tabel `users` |
+| UI | React + Vite, Tailwind CDN, Material Symbols |
+| Keamanan | CSRF token (`X-CSRF-Token`), session cookie HttpOnly/SameSite, validasi role di server |
+
+> Folder `frontend/` berisi source React. Hasil build (`npm run build`) ditulis ke `backend/spa/`, sehingga aplikasi bisa langsung dibuka dari XAMPP tanpa menjalankan Node.js.
 
 ---
 
@@ -107,28 +46,42 @@ Admin dapat melakukan CRUD untuk:
 
 ```text
 peminjaman/
-├── backend/                  # Backend PHP native
-│   ├── public/
-│   │   └── index.php         # Front controller, router, endpoint API
-│   ├── src/
-│   │   ├── Auth.php          # Login/session/role guard
-│   │   ├── Database.php      # Koneksi PDO
-│   │   └── Peminjaman.php    # Logika bisnis peminjaman
+├── backend/
+│   ├── config/
+│   │   └── db.php                 # konfigurasi + koneksi PDO
+│   ├── includes/
+│   │   ├── auth.php               # login, session, guard role
+│   │   ├── functions.php          # helper umum
+│   │   ├── layout.php             # layout halaman PHP lama
+│   │   └── backup.php             # dump & parser SQL
+│   ├── pages/                     # halaman PHP lama (masih tersedia)
+│   │   ├── dashboard.php
+│   │   ├── alat.php
+│   │   ├── cetak_barcode.php
+│   │   ├── peminjaman.php
+│   │   ├── pengembalian.php
+│   │   └── backup_restore.php
+│   ├── api.php                    # API JSON untuk frontend React
+│   ├── spa/                       # hasil build React (dibuat oleh npm run build)
+│   ├── assets/                    # aset halaman PHP lama
+│   ├── login.php
+│   ├── logout.php
+│   ├── index.php                  # redirect ke React (spa/)
 │   ├── .env.example
 │   └── README.md
-├── database/
-│   ├── schema.sql            # Skema database (untuk DB kosong/test)
-│   └── seed.sql              # Data demo opsional
-├── frontend/                 # Frontend React
+├── frontend/                      # source React + Vite
 │   ├── src/
-│   │   ├── pages/            # Halaman aplikasi
-│   │   ├── api.js            # API client
-│   │   ├── App.jsx           # Routing halaman
-│   │   └── layout.jsx        # Layout/sidebar/nav
+│   │   ├── api.js                 # klien API + CSRF
+│   │   ├── auth.jsx               # context login/session
+│   │   ├── router.jsx             # hash router
+│   │   └── pages/                 # halaman React
 │   ├── vite.config.js
-│   └── README.md
-├── erd.md                    # Referensi ERD dan aturan data
-└── README.md                 # Dokumentasi utama
+│   └── package.json
+├── database/
+│   ├── schema.sql                 # tabel, trigger, view, function
+│   └── seed.sql                   # akun & alat demo
+├── erd.md
+└── README.md
 ```
 
 ---
@@ -137,27 +90,13 @@ peminjaman/
 
 ### Prasyarat
 
-Pastikan perangkat sudah terpasang:
+- PHP 8.2+ dengan ekstensi `pdo_mysql`
+- MySQL / MariaDB (XAMPP/Laragon)
+- (Opsional) Git
 
-- **Node.js** 18+ (disarankan versi LTS terbaru)
-- **PHP** 8.2+ dengan ekstensi `pdo_mysql`
-- **MySQL/MariaDB** (contoh: XAMPP)
-- **Git** (opsional, untuk clone repo)
+### 1. Siapkan Database
 
-### 1. Clone / Buka Project
-
-```bash
-git clone <url-repo>
-cd peminjaman
-```
-
-> Jika project sudah ada di lokal (misalnya di `C:\xampp\htdocs\tugas_pak_hendrik\peminjaman`), langsung masuk ke folder tersebut.
-
-### 2. Siapkan Database
-
-> **Penting:** Jalankan `schema.sql` hanya pada database **kosong/test**. Jangan jalankan pada database berisi data penting.
-
-Buat database dan import skema:
+> `schema.sql` hanya untuk database kosong/test.
 
 ```bash
 mysql -u root -e "CREATE DATABASE IF NOT EXISTS db_peminjaman_alat CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
@@ -165,25 +104,21 @@ mysql -u root db_peminjaman_alat < database/schema.sql
 mysql -u root db_peminjaman_alat < database/seed.sql
 ```
 
-`seed.sql` bersifat opsional, tetapi direkomendasikan untuk mencoba aplikasi dengan akun demo.
-
-### 3. Konfigurasi Backend
-
-Masuk ke folder backend, salin file environment, lalu sesuaikan konfigurasi database:
+### 2. Konfigurasi
 
 ```bash
 cd backend
 cp .env.example .env
 ```
 
-Untuk Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 cd backend
 Copy-Item .env.example .env
 ```
 
-Contoh isi `.env` lokal (XAMPP):
+Contoh `.env` lokal:
 
 ```env
 APP_ENV=local
@@ -194,26 +129,31 @@ DB_USERNAME=root
 DB_PASSWORD=
 DB_CHARSET=utf8mb4
 DB_ALLOW_ROOT=true
-CORS_ALLOW_ORIGIN=
 ```
 
-### 4. Jalankan Backend
+### 3. Jalankan
 
-Masih di folder `backend`:
+**Paling mudah (XAMPP):**
+
+Buka `http://localhost/tugas_pak_hendrik/peminjaman/backend/` — `index.php` otomatis mengarah ke frontend React di `backend/spa/`.
+
+Jika hasil build belum ada, jalankan:
+
+```powershell
+cd frontend
+npm install
+npm run build
+```
+
+**Mode pengembangan (hot reload):**
+
+Terminal 1 — backend PHP dari root project:
 
 ```bash
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t backend
 ```
 
-Cek apakah backend aktif:
-
-```text
-http://127.0.0.1:8000/api/health
-```
-
-### 5. Jalankan Frontend
-
-Buka terminal baru, lalu jalankan:
+Terminal 2 — frontend Vite:
 
 ```bash
 cd frontend
@@ -221,163 +161,134 @@ npm install
 npm run dev
 ```
 
-Buka aplikasi di:
+Buka **http://localhost:5173**. Vite mem-proxy `/api.php` ke backend PHP di port 8000.
 
-```text
-http://localhost:5173
-```
-
-Frontend akan mem-proxy request `/api` ke `http://127.0.0.1:8000` selama mode development.
+> Halaman PHP lama masih bisa dibuka di `backend/pages/...` atau `backend/login.php`, tetapi UI utama aplikasi sekarang adalah React.
 
 ---
 
 ## Akun Demo
 
-Jika `database/seed.sql` sudah diimport, gunakan akun berikut:
+Jika `database/seed.sql` diimpor (kata sandi semua `password`):
 
-| Role | Username | Password | Keterangan |
-|---|---|---|---|
-| Admin | `rudi.admin` | `password` | Kelola data master, laporan, log, label |
-| Petugas | `budi.santoso` | `password` | Approval dan pengembalian |
-| Peminjam | `siti.rahmawati` | `password` | Ajukan dan pantau peminjaman |
+| Role | Username |
+|---|---|
+| Admin | `rudi.admin` |
+| Petugas | `budi.santoso` |
+| Peminjam | `siti.rahmawati` |
 
-> **Catatan:** Akun ini hanya untuk pengembangan/testing. Ganti atau hapus sebelum digunakan di lingkungan production.
+> Ganti/hapus akun demo sebelum digunakan di production.
 
 ---
 
 ## Cara Menggunakan
 
-1. **Login** sebagai admin/petugas/peminjam.
-2. **Admin** menyiapkan data kategori, alat, dan akun pengguna.
-3. **Peminjam** memilih alat dan mengajukan peminjaman.
-4. **Petugas/Admin** meninjau pengajuan, lalu menyetujui atau menolak.
-5. Saat barang dikembalikan, **Petugas/Admin** memproses pengembalian.
-6. Sistem mencatat status, riwayat, keterlambatan, dan denda.
-7. **Admin/Petugas** dapat melihat laporan; **Admin** dapat memantau log aktivitas.
+1. **Login** sesuai role.
+2. **Admin** menyiapkan kategori & alat, mengelola akun pengguna, mencetak label, dan mengunduh backup lewat menu yang tersedia.
+3. **Peminjam** membuka **Peminjaman Saya** → isi form ajukan (atau scan barcode).
+4. **Petugas/Admin** membuka **Approval Peminjaman** → setujui/tolak.
+5. Saat barang kembali, **Petugas/Admin** membuka **Pengembalian** → pilih peminjaman, isi tanggal & kondisi.
+6. Sistem mencatat keterlambatan, denda, memulihkan stok, dan mengubah status menjadi **Dikembalikan**.
+7. **Admin** dapat mengunduh backup di **Backup & Restore**.
 
 ---
 
 ## Scan Barcode & Cetak Label
 
 ### Cetak Label
-- Masuk sebagai **Admin** → menu **Cetak Label Barang**.
-- Pilih alat yang ingin dicetak.
-- Jumlah label mengikuti stok (bisa disesuaikan, tidak melebihi stok).
-- Klik **Cetak Label** untuk membuka dialog print browser.
-- Setiap label memiliki ID unik, misalnya `KODE-U01`, `KODE-U02`.
+- Login **Admin** → **Cetak Barcode**.
+- Centang alat, atur jumlah label (maksimal mengikuti stok).
+- Klik **Tampilkan Label**, lalu **Cetak Label**.
+- Setiap unit memperoleh ID unik, misalnya `PRJ-001-U01`.
 
 ### Scan Barcode
-- Gunakan scanner barcode mode **keyboard wedge** (scanner bertindak seperti keyboard).
-- Pastikan fokus tidak berada di kolom input.
-- Scan barcode alat, lalu scanner mengirim **Enter**.
-- Aplikasi akan membuka form **Ajukan Peminjaman** dan mencoba mencocokkan barcode/kode alat.
-- Jika barcode label memiliki suffix unik seperti `-U01`, sistem akan mencocokkan kode dasarnya.
+- Gunakan scanner mode **keyboard wedge** (mengirim karakter + Enter).
+- Di halaman **Ajukan Pinjam**, arahkan scanner ke kolom **Scan barcode alat**, atau scan saat tidak fokus di input mana pun.
+- Aplikasi mencocokkan `barcode`/`kode_alat` (suffix `-U01` diabaikan).
 
 ---
 
 ## Aturan Bisnis
 
-Beberapa aturan penting yang diterapkan sistem:
-
-- **Identitas user** berasal dari session server, bukan dari data yang dikirim client.
-- **Batas peminjaman aktif**: maksimal 3 peminjaman aktif (`menunggu`/`disetujui`) per peminjam.
-- **Validasi tanggal**: `tgl_kembali_rencana >= tgl_pinjam`.
-- **Validasi jumlah**: jumlah peminjaman harus lebih dari 0.
-- **Approval**: hanya peminjaman berstatus `menunggu` yang bisa disetujui/ditolak.
-- **Stok**: saat disetujui, stok dicek dan dikurangi secara aman (transaksi/lock).
-- **Pengembalian**: hanya peminjaman berstatus `disetujui` yang bisa diproses.
-- **Keterlambatan**: `max(0, DATEDIFF(tgl_kembali, tgl_kembali_rencana))`.
-- **Denda**: `hari_terlambat * jumlah * 2000`.
-- **Status akhir**: setelah pengembalian tercatat, status menjadi `dikembalikan` dan stok dipulihkan sesuai trigger.
+- Identitas user berasal dari **session server**, bukan input form.
+- Maksimal **3 peminjaman aktif** (`menunggu` + `disetujui`) per peminjam.
+- `tgl_kembali_rencana >= tgl_pinjam`, `jumlah > 0`.
+- Approval hanya untuk status `menunggu`; stok dikurangi dalam transaksi + `FOR UPDATE`.
+- Pengembalian hanya untuk status `disetujui`; satu peminjaman satu pengembalian.
+- Keterlambatan: `max(0, DATEDIFF(tgl_kembali, tgl_kembali_rencana))`.
+- Denda: `hari_terlambat × jumlah × Rp 2.000`.
+- Stok dipulihkan oleh trigger database; bila trigger tidak ada, aplikasi memulihkan manual.
 
 ---
 
-## API Ringkas
+## Backup & Restore
 
-Semua endpoint berada di bawah prefix `/api`.
+- **Download** → file `.sql` berisi struktur tabel + data + trigger + view.
+- **Restore** → upload `.sql` (maks. 10 MB), mendukung `DELIMITER` untuk trigger/procedure.
+- Restore **menimpa** data saat ini.
+- Hanya admin yang dapat mengakses menu ini.
 
-| Method | Endpoint | Akses | Fungsi |
-|---|---|---|---|
-| POST | `/auth/login` | Publik | Login |
-| POST | `/auth/logout` | Auth | Logout |
-| GET | `/auth/me` | Auth | Data user login |
-| GET | `/dashboard/{role}` | Auth | Data dashboard per role |
-| GET/POST/PATCH/DELETE | `/alat` | GET: Auth, Mutasi: Admin | CRUD alat |
-| GET/POST/PATCH/DELETE | `/kategori` | GET: Auth, Mutasi: Admin | CRUD kategori |
-| GET/POST/PATCH/DELETE | `/users` | Admin | CRUD pengguna |
-| GET/POST | `/peminjaman` | Auth | List/ajukan peminjaman |
-| GET | `/peminjaman/{id}` | Auth | Detail peminjaman |
-| POST | `/peminjaman/{id}/setujui` | Admin/Petugas | Setujui peminjaman |
-| POST | `/peminjaman/{id}/tolak` | Admin/Petugas | Tolak peminjaman |
-| GET/POST | `/pengembalian` | Admin/Petugas | List/proses pengembalian |
-| GET | `/log` | Admin | Log aktivitas |
-| GET | `/laporan/peminjaman` | Admin/Petugas | Laporan peminjaman |
-| GET | `/laporan/inventaris` | Admin/Petugas | Laporan inventaris |
+---
 
-Detail lebih lengkap ada di [`backend/README.md`](backend/README.md).
+## API JSON
+
+Frontend React memanggil `backend/api.php?route=...`. Endpoint utama:
+
+| Method | Route | Akses |
+|---|---|---|
+| POST | `/auth/login`, `/auth/logout` | publik / login |
+| GET | `/auth/me` | semua |
+| GET | `/dashboard/{role}` | sesuai role |
+| GET/POST/PATCH/DELETE | `/alat`, `/alat/{id}` | GET semua, mutasi admin |
+| GET/POST/PATCH/DELETE | `/kategori`, `/kategori/{id}` | GET semua, mutasi admin |
+| GET/POST | `/peminjaman` | login (peminjam hanya melihat miliknya) |
+| GET | `/peminjaman/{id}` | login (peminjam hanya miliknya) |
+| POST | `/peminjaman/{id}/setujui`, `/tolak` | admin/petugas |
+| GET/POST | `/pengembalian` | admin/petugas |
+| GET/POST/PATCH/DELETE | `/users`, `/users/{id}` | admin |
+| GET | `/log` | admin |
+| GET | `/laporan/peminjaman` | admin |
+| GET | `/backup/download`, POST `/backup/restore` | admin |
+
+Semua request mutasi (POST/PATCH/DELETE) wajib menyertakan header `X-CSRF-Token` yang diperoleh dari `/auth/me` atau `/auth/login`.
 
 ---
 
 ## Troubleshooting
 
-### 1. `502 Bad Gateway` saat login / akses API
-**Penyebab umum:** backend belum berjalan atau proxy Vite tidak bisa terhubung ke backend.
+### Koneksi database gagal
+- Pastikan MySQL berjalan.
+- Periksa `backend/.env` (`DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`).
+- Pastikan database sudah diimpor.
 
-**Solusi:**
-- Pastikan backend aktif: `php -S 127.0.0.1:8000 -t public` di folder `backend`.
-- Cek `http://127.0.0.1:8000/api/health`.
-- Pastikan `frontend/vite.config.js` menunjuk ke target backend yang benar.
+### Login gagal
+- Pastikan `seed.sql` sudah diimpor.
+- Coba `rudi.admin` / `password`.
+- Akun nonaktif tidak bisa login.
 
-### 2. Login gagal: "Username atau kata sandi salah..."
-**Penyebab umum:**
-- Password salah.
-- Akun belum ada / seed belum diimport.
-- Backend tidak bisa konek DB (`.env` belum diisi benar).
+### Halaman redirect ke login terus
+- Cookie session diblokir browser, atau `session.save_path` PHP tidak writable.
+- Pastikan membuka lewat `http://localhost/...`, bukan `file://`.
 
-**Solusi:**
-- Pastikan `backend/.env` sudah dibuat dari `.env.example`.
-- Pastikan database sudah diimport `schema.sql` dan `seed.sql`.
-- Coba akun demo: `budi.santoso` / `password`.
-
-### 3. Scan barcode tidak memproses
-**Penyebab umum:**
-- Fokus sedang berada di input.
-- Scanner tidak mengirim Enter.
-- Barcode tidak cocok dengan `barcode`/`kode_alat` di data alat.
-
-**Solusi:**
-- Klik area kosong halaman, lalu scan ulang.
-- Pastikan scanner mode keyboard wedge.
-- Pastikan data alat memiliki barcode/kode yang sesuai.
-
-### 4. Error CORS / API tidak terbaca
-**Solusi:**
-- Saat development, gunakan frontend lewat `npm run dev` agar proxy `/api` aktif.
-- Jika frontend dan backend beda origin, set `CORS_ALLOW_ORIGIN` di `backend/.env`.
+### Barcode tidak terbaca
+- Pastikan scanner mode keyboard wedge dan mengirim Enter.
+- Pastikan `barcode`/`kode_alat` di database sesuai.
 
 ---
 
-## Catatan Keamanan
+## Keamanan
 
-- Jangan gunakan akun database `root` untuk production.
-- Jangan commit file `.env` atau kredensial sensitif.
-- Password pengguna disimpan dengan `password_hash()` (backend masih mendukung verifikasi legacy SHA2-256 untuk kompatibilitas data lama).
-- Validasi role dilakukan di server.
-- Endpoint mutasi menggunakan session; tambahkan proteksi CSRF jika aplikasi akan dipublikasikan publik.
-- `schema.sql` berisi perintah yang hanya aman untuk database kosong/test.
+- Jangan gunakan akun database `root` di production (`DB_ALLOW_ROOT=false`).
+- Jangan commit `.env`.
+- Password memakai `password_hash()`; verifikasi legacy SHA2-256 tetap didukung.
+- Semua request mutasi API memakai header `X-CSRF-Token`; role & kepemilikan data divalidasi di server.
+- Restore hanya untuk admin dan file `.sql` tepercaya.
 
 ---
 
-## Dokumen Terkait
+## Dokumentasi Terkait
 
-- [`backend/README.md`](backend/README.md) — detail API dan backend
-- [`frontend/README.md`](frontend/README.md) — detail frontend dan route
-- [`erd.md`](erd.md) — ERD dan aturan data
+- [`backend/README.md`](backend/README.md) — struktur & aturan backend
 - [`database/schema.sql`](database/schema.sql) — skema database
 - [`database/seed.sql`](database/seed.sql) — data demo
-
----
-
-## Lisensi / Penggunaan
-
-Project ini dibuat untuk kebutuhan pembelajaran/pengembangan internal. Silakan sesuaikan lisensi dan kebijakan penggunaan sesuai kebutuhan repository Anda.
+- [`erd.md`](erd.md) — referensi ERD
