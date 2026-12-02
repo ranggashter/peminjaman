@@ -86,6 +86,50 @@ peminjaman/
 
 ---
 
+## Fungsi File Utama
+
+### Backend (`backend/`)
+
+| File | Fungsinya utama |
+|---|---|
+| `backend/config/db.php` | Membaca konfigurasi `.env`, membuat koneksi PDO (`db()`). |
+| `backend/includes/auth.php` | Session login/logout, verifikasi password, `require_login` & `require_role`. |
+| `backend/includes/functions.php` | Helper umum: escape, URL, flash, CSRF, format angka, query DB. |
+| `backend/includes/layout.php` | Layout halaman PHP lama: sidebar, flash, navigasi mobile. |
+| `backend/includes/backup.php` | Dump database ke `.sql` + parser/restore file SQL. |
+| `backend/api.php` | API JSON utama untuk frontend React (auth, dashboard, alat, kategori, peminjaman, pengembalian, users, log, laporan, backup). |
+| `backend/index.php` | Redirect halaman masuk ke frontend React (`spa/`). |
+| `backend/login.php` | Halaman PHP masuk (alternatif API). |
+| `backend/logout.php` | Logout PHP (POST + CSRF). |
+| `backend/pages/*.php` | Halaman server-rendered lama: dashboard, alat, cetak barcode, peminjaman, pengembalian, backup & restore. |
+| `backend/assets/` | Style & JS halaman PHP lama. |
+| `backend/spa/` | Hasil build frontend React. |
+
+### Frontend React (`frontend/`)
+
+| File | Fungsinya utama |
+|---|---|
+| `frontend/src/api.js` | Klien fetch API + CSRF token + helper GET/POST/PATCH/DELETE + URL API. |
+| `frontend/src/auth.jsx` | Context auth: cek session (`/auth/me`), login/logout, role admin/petugas/peminjam. |
+| `frontend/src/router.jsx` | Hash router: path, query, `navigate`, `useRoute`, `Link`. |
+| `frontend/src/layout.jsx` | Layout UI: sidebar, badge status, kartu KPI. |
+| `frontend/src/App.jsx` | Routing + proteksi akses per role + global barcode scanner. |
+| `frontend/src/pages/Login.jsx` | Form login React. |
+| `frontend/src/pages/Dashboard.jsx` | Dashboard dengan KPI, chart, tabel terbaru per role. |
+| `frontend/src/pages/InventarisAlat.jsx` | Daftar inventaris & pencarian alat. |
+| `frontend/src/pages/KelolaAlat.jsx` | CRUD alat & kategori (admin). |
+| `frontend/src/pages/AjukanPeminjaman.jsx` | Ajukan peminjaman + scan barcode + kuota. |
+| `frontend/src/pages/DaftarPeminjaman.jsx` | Daftar peminjaman + filter status + approve. |
+| `frontend/src/pages/DetailPeminjaman.jsx` | Detail peminjaman + approve/reject. |
+| `frontend/src/pages/Pengembalian.jsx` | Proses pengembalian + hitung denda + riwayat. |
+| `frontend/src/pages/CetakLabel.jsx` | Cetak label barcode Code39 per unit. |
+| `frontend/src/pages/KelolaPengguna.jsx` | CRUD pengguna (admin). |
+| `frontend/src/pages/Laporan.jsx` | Laporan peminjaman + ringkasan + export CSV. |
+| `frontend/src/pages/LogAktivitas.jsx` | Tabel log aktivitas. |
+| `frontend/src/pages/BackupRestore.jsx` | Download & restore backup. |
+
+---
+
 ## Persiapan & Instalasi
 
 ### Prasyarat
