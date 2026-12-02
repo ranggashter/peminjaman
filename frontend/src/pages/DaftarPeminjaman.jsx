@@ -89,7 +89,14 @@ export default function DaftarPeminjaman() {
               <tr key={row.id_peminjaman} className="hover:bg-light-surface-container-low transition-colors">
                 <td className="px-6 py-5 font-headline text-body-md text-light-primary tabular-nums">PJM-{row.id_peminjaman}</td>
                 <td className="px-6 py-5 font-body text-body-md text-light-on-surface">{row.peminjam || '-'}</td>
-                <td className="px-6 py-5 font-body text-body-md text-light-on-surface">{row.nama_alat} ({row.jumlah} unit)</td>
+                <td className="px-6 py-5 font-body text-body-md text-light-on-surface">
+                  <div>{row.nama_alat} ({row.jumlah} unit)</div>
+                  {Array.isArray(row.units) && row.units.length > 0 && (
+                    <div className="font-mono text-label-sm text-light-on-surface-variant">
+                      {row.units.map((u) => u.kode_unit).join(', ')}
+                    </div>
+                  )}
+                </td>
                 <td className="px-6 py-5 font-body text-body-md text-light-on-surface-variant tabular-nums">{row.tgl_pinjam}</td>
                 <td className="px-6 py-5 font-body text-body-md text-light-on-surface-variant tabular-nums">{row.tgl_kembali_rencana}</td>
                 <td className="px-6 py-5"><Badge status={STATUS_LABEL[row.status] || row.status} /></td>

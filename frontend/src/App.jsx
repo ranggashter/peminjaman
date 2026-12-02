@@ -90,9 +90,11 @@ export default function App() {
     }
   }, [loading, user, path])
 
-  // Scanner barcode keyboard-wedge: ketik cepat lalu Enter -> form peminjaman.
+  // Scanner barcode keyboard-wedge: ketik cepat lalu Enter.
+  // - peminjam -> form ajukan peminjaman
+  // - petugas/admin -> halaman pengembalian (langsung cocokkan unit aktif)
   useEffect(() => {
-    if (!user || user.role !== 'peminjam') return
+    if (!user) return
 
     let buffer = ''
     let last = 0
@@ -107,7 +109,8 @@ export default function App() {
       if (event.key === 'Enter') {
         if (buffer.length >= 3) {
           event.preventDefault()
-          navigate('/ajukan-peminjaman?barcode=' + encodeURIComponent(buffer))
+          const target = user.role === 'peminjam' ? '/ajukan-peminjaman' : '/pengembalian'
+          navigate(target + '?barcode=' + encodeURIComponent(buffer))
         }
         buffer = ''
         return

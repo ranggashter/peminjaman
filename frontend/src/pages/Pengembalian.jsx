@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Layout, Badge } from '../layout.jsx'
+import { Layout } from '../layout.jsx'
 import { useAuth } from '../auth.jsx'
 import { useRoute } from '../router.jsx'
 import { apiGet, apiPost } from '../api.js'
+import BarcodeScanBar from '../components/BarcodeScanBar.jsx'
 
 function isoToday() {
   const date = new Date()
@@ -16,6 +17,7 @@ export default function Pengembalian() {
   const { user } = useAuth()
   const { query } = useRoute()
   const preselect = query.get('id') || ''
+  const barcodeParam = query.get('barcode') || ''
   const [data, setData] = useState({ approved: [], riwayat: [] })
   const [form, setForm] = useState({ id_peminjaman: preselect, tgl_kembali: isoToday(), kondisi_kembali: 'baik', catatan: '' })
   const [notice, setNotice] = useState('')
@@ -25,14 +27,56 @@ export default function Pengembalian() {
   const load = useCallback(async () => {
     try {
       const result = await apiGet('/pengembalian')
-      setData({ approved: result.approved || [], riwayat: result.riwayat || [] })
-      setForm((current) => ({ ...current, id_peminjaman: current.id_peminjaman || String(result.approved?.[0]?.id_peminjaman || '') }))
+      const approved = result.approved || []
+      setData({ approved, riwayat: result.riwayat || [] })
+      setForm((current) => ({ ...current, id_peminjaman: current.id_peminjaman || String(approved?.[0]?.id_peminjaman || '') }))
     } catch (err) {
       setError(err.message)
     }
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const matchScannedUnit = useCallback(async (rawCode) => {
+    const code = String(rawCode || '').toUpperCase().trim()
+    if (!code) return
+    setError('')
+    setNotice('')
+
+    const localMatch = data.approved.find((item) =>
+      Array.isArray(item.units) && item.units.some((u) => String(u.kode_unit || '').toUpperCase() === code)
+    )
+    if (localMatch) {
+      setForm((current) => ({ ...current, id_peminjaman: String(localMatch.id_peminjaman) }))
+      setNotice(`Unit ${code} terdeteksi → PJM-${localMatch.id_peminjaman} (${localMatch.peminjam} — ${localMatch.nama_alat}).`)
+      return
+    }
+
+    try {
+      const res = await apiGet('/scan?code=' + encodeURIComponent(code))
+      if (res.active_peminjaman) {
+        setForm((current) => ({ ...current, id_peminjaman: String(res.active_peminjaman.id_peminjaman) }))
+        setNotice(`Unit ${res.unit?.kode_unit || code} terdeteksi → PJM-${res.active_peminjaman.id_peminjaman} (${res.active_peminjaman.peminjam}).`)
+      } else if (res.unit) {
+        setError(`Unit ${res.unit.kode_unit} (${res.alat.nama_alat}) tidak sedang dipinjam (status: ${res.unit.status}).`)
+      } else {
+        const byAlat = data.approved.find((item) => Number(item.id_alat) === Number(res.alat.id_alat))
+        if (byAlat) {
+          setForm((current) => ({ ...current, id_peminjaman: String(byAlat.id_peminjaman) }))
+          setNotice(`Alat ${res.alat.nama_alat} terdeteksi → PJM-${byAlat.id_peminjaman} (${byAlat.peminjam}).`)
+        } else {
+          setError(`Tidak ada peminjaman aktif untuk ${res.alat.nama_alat}.`)
+        }
+      }
+    } catch (err) {
+      setError(err.message)
+    }
+  }, [data.approved])
+
+  useEffect(() => {
+    if (!barcodeParam || data.approved.length === 0) return
+    matchScannedUnit(barcodeParam)
+  }, [barcodeParam, data.approved, matchScannedUnit])
 
   const selected = useMemo(
     () => data.approved.find((item) => String(item.id_peminjaman) === String(form.id_peminjaman)) || null,
@@ -56,7 +100,7 @@ export default function Pengembalian() {
         catatan: form.catatan,
       })
       const denda = Number(result.denda || 0)
-      setNotice(`${result.message || 'Pengembalian dicatat.'} Stok alat sudah dipulihkan.${denda > 0 ? ' Denda: Rp ' + denda.toLocaleString('id-ID') + '.' : ''}`)
+      setNotice(`${result.message || 'Pengembalian dicatat.'} Stok dan status unit sudah dipulihkan.${denda > 0 ? ' Denda: Rp ' + denda.toLocaleString('id-ID') + '.' : ''}`)
       setForm({ id_peminjaman: '', tgl_kembali: isoToday(), kondisi_kembali: 'baik', catatan: '' })
       load()
     } catch (err) {
@@ -73,9 +117,15 @@ export default function Pengembalian() {
       <header className="flex flex-col gap-2">
         <h1 className="font-headline text-headline-md text-light-on-surface">Pengembalian Alat</h1>
         <p className="font-body text-body-lg text-light-on-surface-variant">
-          Proses peminjaman berstatus <b>Disetujui</b>. Keterlambatan dikenai denda Rp 2.000 per hari per unit.
+          Scan barcode label unit untuk memilih peminjaman otomatis, atau pilih manual. Keterlambatan dikenai denda Rp 2.000 per hari per unit.
         </p>
       </header>
+
+      <BarcodeScanBar
+        onScan={matchScannedUnit}
+        placeholder="Scan barcode unit yang dikembalikan (mis. ALT-001-U08) lalu tekan Enter"
+        hint="Otomatis memilih peminjaman aktif"
+      />
 
       {error && <p role="alert" className="text-label-md text-light-error">{error}</p>}
       {notice && <p role="status" className="text-label-md text-light-success">{notice}</p>}
@@ -94,19 +144,36 @@ export default function Pengembalian() {
               <span className="font-headline text-label-lg">Peminjaman</span>
               <select value={form.id_peminjaman} onChange={(event) => set('id_peminjaman', event.target.value)} required className={inputCls}>
                 <option value="">Pilih peminjaman…</option>
-                {data.approved.map((item) => (
-                  <option key={item.id_peminjaman} value={item.id_peminjaman}>
-                    PJM-{item.id_peminjaman} — {item.peminjam} — {item.nama_alat} ({item.jumlah} unit, rencana {item.tgl_kembali_rencana})
-                  </option>
-                ))}
+                {data.approved.map((item) => {
+                  const unitStr = Array.isArray(item.units) && item.units.length > 0
+                    ? ' · Unit: ' + item.units.map((u) => u.kode_unit).join(', ')
+                    : ''
+                  return (
+                    <option key={item.id_peminjaman} value={item.id_peminjaman}>
+                      PJM-{item.id_peminjaman} — {item.peminjam} — {item.nama_alat} ({item.jumlah} unit, rencana {item.tgl_kembali_rencana}{unitStr})
+                    </option>
+                  )
+                })}
               </select>
             </label>
 
             {selected && (
-              <div className="bg-light-surface-container-low rounded-md p-4 grid sm:grid-cols-3 gap-3 text-label-md">
-                <div><span className="text-light-on-surface-variant">Peminjam</span><p className="font-headline">{selected.peminjam}</p></div>
-                <div><span className="text-light-on-surface-variant">Alat</span><p className="font-headline">{selected.nama_alat} ({selected.jumlah})</p></div>
-                <div><span className="text-light-on-surface-variant">Rencana Kembali</span><p className="font-headline tabular-nums">{selected.tgl_kembali_rencana}</p></div>
+              <div className="bg-light-surface-container-low rounded-md p-4 flex flex-col gap-3 text-label-md">
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <div><span className="text-light-on-surface-variant">Peminjam</span><p className="font-headline">{selected.peminjam}</p></div>
+                  <div><span className="text-light-on-surface-variant">Alat</span><p className="font-headline">{selected.nama_alat} ({selected.jumlah})</p></div>
+                  <div><span className="text-light-on-surface-variant">Rencana Kembali</span><p className="font-headline tabular-nums">{selected.tgl_kembali_rencana}</p></div>
+                </div>
+                {Array.isArray(selected.units) && selected.units.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-light-outline-variant">
+                    <span className="text-light-on-surface-variant">Kode Unit:</span>
+                    {selected.units.map((u) => (
+                      <span key={u.id_unit} className="px-2 py-0.5 rounded bg-white border border-light-outline-variant font-mono text-label-sm">
+                        {u.kode_unit}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -144,7 +211,7 @@ export default function Pengembalian() {
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto shadow-sm">
           <table className="w-full text-left border-collapse">
             <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
-              <tr>{['No. Pinjam', 'Peminjam', 'Alat', 'Tgl Kembali', 'Kondisi', 'Terlambat', 'Denda', 'Petugas'].map((head) => (
+              <tr>{['No. Pinjam', 'Peminjam', 'Alat & Unit', 'Tgl Kembali', 'Kondisi', 'Terlambat', 'Denda', 'Petugas'].map((head) => (
                 <th key={head} className="px-6 py-4 font-headline text-label-md text-light-on-surface-variant">{head}</th>
               ))}</tr>
             </thead>
@@ -155,7 +222,14 @@ export default function Pengembalian() {
                 <tr key={row.id_pengembalian} className="hover:bg-light-surface-container-low">
                   <td className="px-6 py-4 font-headline text-light-primary tabular-nums">PJM-{row.id_peminjaman}</td>
                   <td className="px-6 py-4">{row.peminjam}</td>
-                  <td className="px-6 py-4">{row.nama_alat} ({row.jumlah})</td>
+                  <td className="px-6 py-4">
+                    <div>{row.nama_alat} ({row.jumlah})</div>
+                    {Array.isArray(row.units) && row.units.length > 0 && (
+                      <div className="font-mono text-label-sm text-light-on-surface-variant">
+                        {row.units.map((u) => u.kode_unit).join(', ')}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-6 py-4 tabular-nums">{row.tgl_kembali}</td>
                   <td className="px-6 py-4 capitalize">{row.kondisi_kembali}</td>
                   <td className="px-6 py-4 tabular-nums">{Number(row.hari_terlambat) > 0 ? row.hari_terlambat + ' hari' : '-'}</td>

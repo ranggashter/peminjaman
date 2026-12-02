@@ -336,27 +336,56 @@ if ($route === '/dashboard' || preg_match('#^/dashboard/(admin|petugas|peminjam)
     api_json($data);
 }
 
+/* ---------------------------------------------------------------- scan barcode */
+if ($route === '/scan' && $method === 'GET') {
+    $code = trim((string) ($_GET['code'] ?? ''));
+    if ($code === '') {
+        api_error('Kode barcode wajib diisi.', 422);
+    }
+    $result = lookup_barcode_scan($code);
+    if (!$result) {
+        api_error('Barcode "' . $code . '" tidak ditemukan.', 404);
+    }
+    api_json($result);
+}
+
 /* ---------------------------------------------------------------- alat */
 if ($route === '/alat' && $method === 'GET') {
-    if ($role === 'admin') {
-        $rows = db_all(
-            'SELECT a.*, k.nama_kategori FROM alat a
-             JOIN kategori k ON k.id_kategori = a.id_kategori
-             ORDER BY a.nama_alat'
-        );
-    } else {
-        $rows = db_all(
-            "SELECT a.id_alat, a.id_kategori, a.kode_alat, a.barcode, a.nama_alat, k.nama_kategori,
-                    a.stok, a.kondisi, a.keterangan,
-                    COALESCE(SUM(CASE WHEN p.status='disetujui' THEN p.jumlah ELSE 0 END), 0) AS sedang_dipinjam
-             FROM alat a
-             JOIN kategori k ON k.id_kategori = a.id_kategori
-             LEFT JOIN peminjaman p ON p.id_alat = a.id_alat
-             GROUP BY a.id_alat, a.id_kategori, a.kode_alat, a.barcode, a.nama_alat,
-                      k.nama_kategori, a.stok, a.kondisi, a.keterangan
-             ORDER BY a.nama_alat"
-        );
+    $rows = db_all(
+        "SELECT a.id_alat, a.id_kategori, a.kode_alat, a.barcode, a.nama_alat, k.nama_kategori,
+                a.stok, a.kondisi, a.keterangan,
+                COALESCE(SUM(CASE WHEN p.status='disetujui' THEN p.jumlah ELSE 0 END), 0) AS sedang_dipinjam
+         FROM alat a
+         JOIN kategori k ON k.id_kategori = a.id_kategori
+         LEFT JOIN peminjaman p ON p.id_alat = a.id_alat
+         GROUP BY a.id_alat, a.id_kategori, a.kode_alat, a.barcode, a.nama_alat,
+                  k.nama_kategori, a.stok, a.kondisi, a.keterangan
+         ORDER BY a.nama_alat"
+    );
+
+    $unitsGrouped = alat_units_grouped();
+    $needsSync = false;
+    foreach ($rows as $r) {
+        $expected = (int) $r['stok'] + (int) $r['sedang_dipinjam'];
+        $aktifCount = count(array_filter(
+            $unitsGrouped[(int) $r['id_alat']] ?? [],
+            static fn(array $u): bool => $u['status'] !== 'rusak'
+        ));
+        if ($aktifCount !== $expected) {
+            $needsSync = true;
+            break;
+        }
     }
+    if ($needsSync) {
+        sync_alat_units();
+        $unitsGrouped = alat_units_grouped();
+    }
+
+    foreach ($rows as &$r) {
+        $r['units'] = $unitsGrouped[(int) $r['id_alat']] ?? [];
+    }
+    unset($r);
+
     api_json($rows);
 }
 
@@ -385,8 +414,102 @@ if ($route === '/alat' && $method === 'POST') {
             ':keterangan' => $keterangan !== '' ? $keterangan : null,
         ]
     );
+    $newId = (int) db()->lastInsertId();
+    sync_alat_units($newId);
 
-    api_json(['ok' => true, 'id_alat' => (int) db()->lastInsertId()], 201);
+    api_json(['ok' => true, 'id_alat' => $newId], 201);
+}
+
+if (preg_match('#^/alat/(\d+)/units$#', $route, $m) && $method === 'POST') {
+    api_require_role('admin');
+    $idAlat = (int) $m[1];
+    $alat = db_one('SELECT * FROM alat WHERE id_alat=:id', [':id' => $idAlat]);
+    if (!$alat) {
+        api_error('Alat tidak ditemukan.', 404);
+    }
+
+    $input = api_body();
+    $kodeUnit = strtoupper(trim((string) ($input['kode_unit'] ?? '')));
+    $kondisi = api_enum(trim((string) ($input['kondisi'] ?? 'baik')), ['baik', 'rusak ringan', 'rusak berat'], 'Kondisi');
+    $status = api_enum(trim((string) ($input['status'] ?? 'tersedia')), ['tersedia', 'rusak'], 'Status unit');
+    $catatan = trim((string) ($input['catatan'] ?? ''));
+
+    $maxNum = (int) db_val('SELECT COALESCE(MAX(nomor_unit), 0) FROM alat_unit WHERE id_alat=:id', [':id' => $idAlat]);
+    $nextNum = $maxNum + 1;
+    if ($kodeUnit === '') {
+        $base = alat_unit_base_code($alat);
+        $kodeUnit = alat_unit_code($base, $nextNum);
+        while (db_val('SELECT id_unit FROM alat_unit WHERE UPPER(kode_unit)=:k', [':k' => $kodeUnit]) !== null) {
+            $nextNum++;
+            $kodeUnit = alat_unit_code($base, $nextNum);
+        }
+    }
+
+    db_exec(
+        'INSERT INTO alat_unit (id_alat, kode_unit, nomor_unit, status, kondisi, catatan)
+         VALUES (:aid, :kode, :num, :status, :kondisi, :catatan)',
+        [
+            ':aid' => $idAlat,
+            ':kode' => $kodeUnit,
+            ':num' => $nextNum,
+            ':status' => $status,
+            ':kondisi' => $kondisi,
+            ':catatan' => $catatan !== '' ? $catatan : null,
+        ]
+    );
+    $idUnit = (int) db()->lastInsertId();
+    $stokBaru = recalc_alat_stok($idAlat);
+
+    api_json(['ok' => true, 'id_unit' => $idUnit, 'kode_unit' => $kodeUnit, 'stok' => $stokBaru], 201);
+}
+
+if (preg_match('#^/alat/units/(\d+)$#', $route, $m)) {
+    api_require_role('admin');
+    $idUnit = (int) $m[1];
+    $unit = db_one('SELECT * FROM alat_unit WHERE id_unit=:u', [':u' => $idUnit]);
+    if (!$unit) {
+        api_error('Unit tidak ditemukan.', 404);
+    }
+    $idAlat = (int) $unit['id_alat'];
+
+    if ($method === 'PATCH') {
+        $input = api_body();
+        $kodeUnit = strtoupper(api_str($input, 'kode_unit', 'Kode unit'));
+        $kondisi = api_enum(trim((string) ($input['kondisi'] ?? $unit['kondisi'])), ['baik', 'rusak ringan', 'rusak berat'], 'Kondisi');
+        $statusReq = trim((string) ($input['status'] ?? $unit['status']));
+        $catatan = trim((string) ($input['catatan'] ?? ''));
+
+        if ($unit['status'] === 'dipinjam' && $statusReq !== 'dipinjam') {
+            throw new ApiException('Unit sedang dipinjam; selesaikan pengembalian terlebih dahulu sebelum mengubah status.', 422);
+        }
+        $status = $unit['status'] === 'dipinjam'
+            ? 'dipinjam'
+            : api_enum($statusReq, ['tersedia', 'rusak'], 'Status unit');
+
+        db_exec(
+            'UPDATE alat_unit SET kode_unit=:kode, status=:status, kondisi=:kondisi, catatan=:catatan WHERE id_unit=:uid',
+            [
+                ':kode' => $kodeUnit,
+                ':status' => $status,
+                ':kondisi' => $kondisi,
+                ':catatan' => $catatan !== '' ? $catatan : null,
+                ':uid' => $idUnit,
+            ]
+        );
+        $stokBaru = recalc_alat_stok($idAlat);
+        api_json(['ok' => true, 'stok' => $stokBaru]);
+    }
+
+    if ($method === 'DELETE') {
+        if ($unit['status'] === 'dipinjam') {
+            throw new ApiException('Unit sedang dipinjam dan tidak dapat dihapus.', 422);
+        }
+        db_exec('DELETE FROM alat_unit WHERE id_unit=:uid', [':uid' => $idUnit]);
+        $stokBaru = recalc_alat_stok($idAlat);
+        api_json(['ok' => true, 'stok' => $stokBaru]);
+    }
+
+    api_error('Metode tidak didukung.', 405);
 }
 
 if (preg_match('#^/alat/(\d+)$#', $route, $m)) {
@@ -395,6 +518,7 @@ if (preg_match('#^/alat/(\d+)$#', $route, $m)) {
 
     if ($method === 'PATCH') {
         $input = api_body();
+        $existing = db_one('SELECT kode_alat, barcode FROM alat WHERE id_alat=:id', [':id' => $id]);
         $idKategori = api_int($input, 'id_kategori', 'Kategori', 1);
         $kode = api_str($input, 'kode_alat', 'Kode alat');
         $nama = api_str($input, 'nama_alat', 'Nama alat');
@@ -402,6 +526,11 @@ if (preg_match('#^/alat/(\d+)$#', $route, $m)) {
         $stok = api_int($input, 'stok', 'Stok', 0);
         $kondisi = api_enum(trim((string) ($input['kondisi'] ?? 'baik')), ['baik', 'rusak ringan', 'rusak berat'], 'Kondisi');
         $keterangan = trim((string) ($input['keterangan'] ?? ''));
+
+        $prefixChanged = $existing && (
+            strtoupper((string) $existing['kode_alat']) !== strtoupper($kode) ||
+            strtoupper((string) ($existing['barcode'] ?? '')) !== strtoupper($barcode)
+        );
 
         db_exec(
             'UPDATE alat SET id_kategori=:id_kategori, kode_alat=:kode_alat, barcode=:barcode,
@@ -418,6 +547,7 @@ if (preg_match('#^/alat/(\d+)$#', $route, $m)) {
                 ':id' => $id,
             ]
         );
+        sync_alat_units($id, $prefixChanged);
         api_json(['ok' => true]);
     }
 
@@ -496,14 +626,25 @@ if ($route === '/peminjaman' && $method === 'GET') {
     }
     $sql .= ' ORDER BY p.id_peminjaman DESC';
 
-    api_json(db_all($sql, $params));
+    $rows = db_all($sql, $params);
+    $unitMap = peminjaman_units_map(array_column($rows, 'id_peminjaman'));
+    foreach ($rows as &$row) {
+        $row['units'] = $unitMap[(int) $row['id_peminjaman']] ?? [];
+    }
+    unset($row);
+
+    api_json($rows);
 }
 
 if ($route === '/peminjaman' && $method === 'POST') {
     $input = api_body();
 
     $idAlat = api_int($input, 'id_alat', 'Alat', 1);
-    $jumlah = api_int($input, 'jumlah', 'Jumlah', 1);
+    $unitIds = array_values(array_unique(array_filter(
+        array_map('intval', is_array($input['unit_ids'] ?? null) ? $input['unit_ids'] : []),
+        static fn(int $v): bool => $v > 0
+    )));
+    $jumlah = $unitIds !== [] ? count($unitIds) : api_int($input, 'jumlah', 'Jumlah', 1);
     $tglPinjam = api_str($input, 'tgl_pinjam', 'Tanggal pinjam');
     $tglKembali = api_str($input, 'tgl_kembali_rencana', 'Rencana kembali');
     $catatan = trim((string) ($input['catatan'] ?? ''));
@@ -529,6 +670,22 @@ if ($route === '/peminjaman' && $method === 'POST') {
             throw new ApiException('Alat tidak ditemukan.', 404);
         }
 
+        if ($unitIds !== []) {
+            $in = implode(',', $unitIds);
+            $matched = db_all(
+                "SELECT id_unit, kode_unit, status FROM alat_unit WHERE id_alat=:a AND id_unit IN ($in)",
+                [':a' => $idAlat]
+            );
+            if (count($matched) !== count($unitIds)) {
+                throw new ApiException('Sebagian unit yang dipilih tidak cocok dengan alat ini.', 422);
+            }
+            foreach ($matched as $u) {
+                if ($u['status'] !== 'tersedia') {
+                    throw new ApiException('Unit ' . $u['kode_unit'] . ' sedang tidak tersedia (' . $u['status'] . ').', 422);
+                }
+            }
+        }
+
         db_exec(
             "INSERT INTO peminjaman (id_user, id_alat, jumlah, tgl_pinjam, tgl_kembali_rencana, status, catatan)
              VALUES (:u, :a, :j, :tp, :tk, 'menunggu', :c)",
@@ -542,6 +699,9 @@ if ($route === '/peminjaman' && $method === 'POST') {
             ]
         );
         $id = (int) $pdo->lastInsertId();
+        foreach ($unitIds as $unitId) {
+            db_exec('INSERT INTO peminjaman_unit (id_peminjaman, id_unit) VALUES (:p, :u)', [':p' => $id, ':u' => $unitId]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -570,6 +730,8 @@ if (preg_match('#^/peminjaman/(\d+)$#', $route, $m) && $method === 'GET') {
     if ($role === 'peminjam' && (int) $detail['id_user'] !== $uid) {
         api_error('Anda hanya dapat melihat peminjaman milik sendiri.', 403);
     }
+    $unitMap = peminjaman_units_map([$id]);
+    $detail['units'] = $unitMap[$id] ?? [];
     api_json($detail);
 }
 
@@ -601,6 +763,10 @@ if (preg_match('#^/peminjaman/(\d+)/(setujui|tolak)$#', $route, $m) && $method =
             if ((int) $stok < (int) $peminjaman['jumlah']) {
                 throw new ApiException('Stok tidak cukup untuk menyetujui pengajuan ini.', 422);
             }
+            $preferredUnitIds = array_values(array_unique(array_filter(
+                array_map('intval', is_array($input['unit_ids'] ?? null) ? $input['unit_ids'] : []),
+                static fn(int $v): bool => $v > 0
+            )));
             db_exec(
                 'UPDATE alat SET stok = stok - :j WHERE id_alat=:a',
                 [':j' => (int) $peminjaman['jumlah'], ':a' => (int) $peminjaman['id_alat']]
@@ -609,6 +775,7 @@ if (preg_match('#^/peminjaman/(\d+)/(setujui|tolak)$#', $route, $m) && $method =
                 "UPDATE peminjaman SET status='disetujui', id_petugas=:pt WHERE id_peminjaman=:p",
                 [':pt' => $uid, ':p' => $idPeminjaman]
             );
+            allocate_units_for_peminjaman($idPeminjaman, (int) $peminjaman['id_alat'], (int) $peminjaman['jumlah'], $preferredUnitIds);
         } else {
             $catatan = trim((string) ($input['catatan'] ?? ''));
             db_exec(
@@ -633,7 +800,7 @@ if (preg_match('#^/peminjaman/(\d+)/(setujui|tolak)$#', $route, $m) && $method =
 if ($route === '/pengembalian' && $method === 'GET') {
     api_require_role('admin', 'petugas');
     $approved = db_all(
-        "SELECT p.id_peminjaman, p.jumlah, p.tgl_pinjam, p.tgl_kembali_rencana,
+        "SELECT p.id_peminjaman, p.id_alat, p.jumlah, p.tgl_pinjam, p.tgl_kembali_rencana,
                 u.nama_lengkap AS peminjam, a.nama_alat, a.kode_alat
          FROM peminjaman p
          JOIN users u ON u.id_user = p.id_user
@@ -641,6 +808,12 @@ if ($route === '/pengembalian' && $method === 'GET') {
          WHERE p.status = 'disetujui'
          ORDER BY p.tgl_kembali_rencana ASC, p.id_peminjaman ASC"
     );
+    $unitMap = peminjaman_units_map(array_column($approved, 'id_peminjaman'));
+    foreach ($approved as &$row) {
+        $row['units'] = $unitMap[(int) $row['id_peminjaman']] ?? [];
+    }
+    unset($row);
+
     $riwayat = db_all(
         'SELECT pg.*, u.nama_lengkap AS peminjam, a.nama_alat, p.jumlah, pt.nama_lengkap AS petugas
          FROM pengembalian pg
@@ -651,6 +824,12 @@ if ($route === '/pengembalian' && $method === 'GET') {
          ORDER BY pg.tgl_kembali DESC, pg.id_pengembalian DESC
          LIMIT 100'
     );
+    $riwayatUnitMap = peminjaman_units_map(array_column($riwayat, 'id_peminjaman'));
+    foreach ($riwayat as &$row) {
+        $row['units'] = $riwayatUnitMap[(int) $row['id_peminjaman']] ?? [];
+    }
+    unset($row);
+
     api_json(['approved' => $approved, 'riwayat' => $riwayat]);
 }
 
@@ -723,6 +902,7 @@ if ($route === '/pengembalian' && $method === 'POST') {
                 [':j' => (int) $peminjaman['jumlah'], ':a' => (int) $peminjaman['id_alat']]
             );
         }
+        release_units_for_peminjaman($idPeminjaman, (int) $peminjaman['id_alat'], (int) $peminjaman['jumlah'], $kondisi);
 
         $pdo->commit();
     } catch (Throwable $e) {

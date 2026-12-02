@@ -120,6 +120,7 @@ if (is_post()) {
                         "UPDATE peminjaman SET status='disetujui', id_petugas=:pt WHERE id_peminjaman=:p",
                         [':pt' => $uid, ':p' => $idPeminjaman]
                     );
+                    allocate_units_for_peminjaman($idPeminjaman, (int) $peminjaman['id_alat'], (int) $peminjaman['jumlah']);
                     flash('success', 'Peminjaman disetujui. Stok alat telah dikurangi.');
                 } else {
                     $catatan = trim((string) post('catatan', ''));

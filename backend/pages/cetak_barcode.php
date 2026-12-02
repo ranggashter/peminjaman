@@ -53,11 +53,13 @@ $selected = [];
 $qtyMap = [];
 
 try {
+    sync_alat_units();
     $alat = db_all(
         'SELECT a.*, k.nama_kategori FROM alat a
          JOIN kategori k ON k.id_kategori = a.id_kategori
          ORDER BY a.nama_alat'
     );
+    $unitsByAlat = alat_units_grouped();
 
     if (is_post()) {
         csrf_verify();
@@ -70,21 +72,35 @@ try {
                 continue;
             }
 
-            $stok = max(1, (int) $a['stok']);
-            $qty = (int) ($qtyMap[$id] ?? $stok);
-            $qty = max(1, min($stok, $qty));
-            $base = strtoupper((string) ($a['barcode'] ?: ($a['kode_alat'] ?: 'ALT-' . $id)));
-            $base = preg_replace('/\s+/', '-', $base) ?: 'ALT-' . $id;
+            $units = $unitsByAlat[$id] ?? [];
+            $maxQty = max(1, count($units));
+            $qty = (int) ($qtyMap[$id] ?? $maxQty);
+            $qty = max(1, min($maxQty, $qty));
 
-            for ($copy = 1; $copy <= $qty; $copy++) {
-                $labels[] = [
-                    'nama_alat' => $a['nama_alat'],
-                    'nama_kategori' => $a['nama_kategori'],
-                    'kode_alat' => $a['kode_alat'],
-                    'uid' => $base . '-U' . str_pad((string) $copy, 2, '0', STR_PAD_LEFT),
-                    'copy' => $copy,
-                    'total' => $qty,
-                ];
+            if (count($units) > 0) {
+                $chosenUnits = array_slice($units, 0, $qty);
+                foreach ($chosenUnits as $idx => $unit) {
+                    $labels[] = [
+                        'nama_alat' => $a['nama_alat'],
+                        'nama_kategori' => $a['nama_kategori'],
+                        'kode_alat' => $a['kode_alat'],
+                        'uid' => $unit['kode_unit'],
+                        'copy' => $idx + 1,
+                        'total' => count($chosenUnits),
+                    ];
+                }
+            } else {
+                $base = alat_unit_base_code($a);
+                for ($copy = 1; $copy <= $qty; $copy++) {
+                    $labels[] = [
+                        'nama_alat' => $a['nama_alat'],
+                        'nama_kategori' => $a['nama_kategori'],
+                        'kode_alat' => $a['kode_alat'],
+                        'uid' => alat_unit_code($base, $copy),
+                        'copy' => $copy,
+                        'total' => $qty,
+                    ];
+                }
             }
         }
 
@@ -95,7 +111,7 @@ try {
         foreach ($alat as $a) {
             $id = (int) $a['id_alat'];
             $selected[$id] = true;
-            $qtyMap[$id] = max(1, (int) $a['stok']);
+            $qtyMap[$id] = max(1, count($unitsByAlat[$id] ?? []) ?: (int) $a['stok']);
         }
     }
 } catch (Throwable $e) {
@@ -137,16 +153,20 @@ layout_header('Cetak Barcode', 'cetak_barcode');
                     </thead>
                     <tbody>
                     <?php foreach ($alat as $a): ?>
-                        <?php $id = (int) $a['id_alat']; ?>
+                        <?php
+                        $id = (int) $a['id_alat'];
+                        $totalUnits = count($unitsByAlat[$id] ?? []);
+                        $maxInput = max(1, $totalUnits ?: (int) $a['stok']);
+                        ?>
                         <tr>
                             <td><input type="checkbox" name="pilih[<?= $id ?>]" value="1" class="label-check" <?= !empty($selected[$id]) ? 'checked' : '' ?>></td>
                             <td><span class="mono-link"><?= e($a['kode_alat']) ?></span></td>
                             <td><?= e($a['nama_alat']) ?></td>
                             <td><?= e($a['barcode'] ?: $a['kode_alat']) ?></td>
-                            <td><?= (int) $a['stok'] ?></td>
+                            <td><?= (int) $a['stok'] ?> (<?= $totalUnits ?> unit)</td>
                             <td>
-                                <input type="number" name="qty[<?= $id ?>]" min="1" max="<?= max(1, (int) $a['stok']) ?>"
-                                       value="<?= (int) ($qtyMap[$id] ?? max(1, (int) $a['stok'])) ?>" class="qty-input">
+                                <input type="number" name="qty[<?= $id ?>]" min="1" max="<?= $maxInput ?>"
+                                       value="<?= (int) ($qtyMap[$id] ?? $maxInput) ?>" class="qty-input">
                             </td>
                         </tr>
                     <?php endforeach; ?>

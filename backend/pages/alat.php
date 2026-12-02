@@ -58,6 +58,7 @@ if (is_post()) {
                      WHERE id_alat=:id',
                     $params + [':id' => $id]
                 );
+                sync_alat_units($id);
                 flash('success', 'Data alat berhasil diperbarui.');
             } else {
                 db_exec(
@@ -65,6 +66,7 @@ if (is_post()) {
                      VALUES (:id_kategori, :kode_alat, :barcode, :nama_alat, :stok, :kondisi, :keterangan)',
                     $params
                 );
+                sync_alat_units((int) db()->lastInsertId());
                 flash('success', 'Alat baru berhasil ditambahkan.');
             }
         } elseif ($action === 'delete_alat') {
@@ -115,6 +117,7 @@ $alat = [];
 $kategori = [];
 $editAlat = null;
 $editKategori = null;
+$unitsByAlat = [];
 
 try {
     $kategori = db_all('SELECT * FROM kategori ORDER BY nama_kategori');
@@ -144,6 +147,8 @@ try {
              ORDER BY a.nama_alat"
         );
     }
+    sync_alat_units();
+    $unitsByAlat = alat_units_grouped();
 } catch (Throwable $e) {
     $dbError = 'Database belum siap: ' . $e->getMessage();
 }
@@ -244,6 +249,7 @@ layout_header('Data Alat', 'alat');
                 <tr>
                     <th>Kode</th>
                     <th>Nama Alat</th>
+                    <th>Kode Unit</th>
                     <th>Kategori</th>
                     <th>Stok</th>
                     <?php if (!$isAdmin): ?><th>Dipinjam</th><?php endif; ?>
@@ -259,6 +265,15 @@ layout_header('Data Alat', 'alat');
                             <strong><?= e($a['nama_alat']) ?></strong>
                             <?php if (!empty($a['barcode']) && $a['barcode'] !== $a['kode_alat']): ?>
                                 <small class="muted">Barcode: <?= e($a['barcode']) ?></small>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php $uList = $unitsByAlat[(int) $a['id_alat']] ?? []; ?>
+                            <?php if (count($uList) === 0): ?>
+                                <span class="muted">-</span>
+                            <?php else: ?>
+                                <span class="mono-link"><?= e($uList[0]['kode_unit']) ?><?= count($uList) > 1 ? ' .. ' . e($uList[count($uList) - 1]['kode_unit']) : '' ?></span>
+                                <small class="muted"><?= count($uList) ?> unit terdaftar</small>
                             <?php endif; ?>
                         </td>
                         <td><?= e($a['nama_kategori']) ?></td>

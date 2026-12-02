@@ -48,7 +48,11 @@ export default function CetakLabel() {
       const list = Array.isArray(d) ? d : (d?.data || [])
       setItems(list)
       const sel = {}; const q = {}
-      list.forEach((a) => { sel[a.id_alat] = true; q[a.id_alat] = Math.max(1, Number(a.stok) || 1) })
+      list.forEach((a) => {
+        const unitCount = Array.isArray(a.units) && a.units.length > 0 ? a.units.length : (Number(a.stok) || 1)
+        sel[a.id_alat] = true
+        q[a.id_alat] = Math.max(1, unitCount)
+      })
       setSelected(sel); setQty(q)
     }).catch((e) => setErr(e.message))
   }, [])
@@ -56,12 +60,21 @@ export default function CetakLabel() {
   const labels = useMemo(() => {
     const out = []
     for (const a of items.filter((x) => selected[x.id_alat])) {
-      const stok = Math.max(1, Number(a.stok) || 1)
-      const n = Math.max(1, Math.min(stok, Number(qty[a.id_alat] || stok)))
-      const base = String(a.barcode || a.kode_alat || ('ALT-' + a.id_alat)).toUpperCase().replace(/\s+/g, '-')
-      for (let i = 1; i <= n; i++) {
-        const uid = `${base}-U${String(i).padStart(2, '0')}`
-        out.push({ ...a, uid, copy: i, total: n })
+      const dbUnits = Array.isArray(a.units) ? a.units : []
+      const maxCount = Math.max(1, dbUnits.length || Number(a.stok) || 1)
+      const n = Math.max(1, Math.min(maxCount, Number(qty[a.id_alat] || maxCount)))
+
+      if (dbUnits.length > 0) {
+        const chosen = dbUnits.slice(0, n)
+        chosen.forEach((u, idx) => {
+          out.push({ ...a, uid: u.kode_unit, unitStatus: u.status, copy: idx + 1, total: chosen.length })
+        })
+      } else {
+        const base = String(a.barcode || a.kode_alat || ('ALT-' + a.id_alat)).toUpperCase().replace(/\s+/g, '-')
+        for (let i = 1; i <= n; i++) {
+          const uid = `${base}-U${String(i).padStart(2, '0')}`
+          out.push({ ...a, uid, copy: i, total: n })
+        }
       }
     }
     return out
@@ -93,15 +106,18 @@ export default function CetakLabel() {
         <table className="w-full text-left border-collapse">
           <thead className="bg-light-surface-container-low border-b border-light-outline-variant"><tr>{['Pilih','Kode','Barcode Asal','Nama Alat','Jumlah Label'].map((h) => <th key={h} className="px-6 py-4 font-headline text-label-md text-light-on-surface-variant">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-light-outline-variant">
-            {items.length === 0 ? <tr><td colSpan={5} className="px-6 py-8 text-body-md text-light-on-surface-variant">Belum ada data alat.</td></tr> : items.map((a) => (
+            {items.length === 0 ? <tr><td colSpan={5} className="px-6 py-8 text-body-md text-light-on-surface-variant">Belum ada data alat.</td></tr> : items.map((a) => {
+              const maxQty = Math.max(1, (Array.isArray(a.units) && a.units.length) || Number(a.stok) || 1)
+              return (
               <tr key={a.id_alat}>
                 <td className="px-6 py-4"><input type="checkbox" checked={!!selected[a.id_alat]} onChange={() => toggle(a.id_alat)} className="w-5 h-5" /></td>
                 <td className="px-6 py-4 font-headline text-light-primary">{a.kode_alat}</td>
                 <td className="px-6 py-4">{a.barcode || a.kode_alat}</td>
                 <td className="px-6 py-4">{a.nama_alat}</td>
-                <td className="px-6 py-4"><input type="number" min="1" max={Math.max(1, Number(a.stok) || 1)} value={qty[a.id_alat] || 1} onChange={(e) => setQty((q) => ({ ...q, [a.id_alat]: e.target.value }))} className="w-20 min-h-[40px] px-2 rounded-md border-2 border-light-outline-variant" /></td>
+                <td className="px-6 py-4"><input type="number" min="1" max={maxQty} value={qty[a.id_alat] || 1} onChange={(e) => setQty((q) => ({ ...q, [a.id_alat]: e.target.value }))} className="w-20 min-h-[40px] px-2 rounded-md border-2 border-light-outline-variant" /></td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>

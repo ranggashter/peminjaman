@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useRoute } from '../router.jsx'
 import { Badge, Layout } from '../layout.jsx'
 import { useAuth } from '../auth.jsx'
 import { apiGet, apiPost } from '../api.js'
+import BarcodeScanBar from '../components/BarcodeScanBar.jsx'
 
 const STATUS_LABEL = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak', dikembalikan: 'Dikembalikan' }
 
@@ -11,6 +12,7 @@ export default function DetailPeminjaman() {
   const { query } = useRoute()
   const id = query.get('id') || ''
   const [detail, setDetail] = useState(null)
+  const [scannedUnits, setScannedUnits] = useState([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [note, setNote] = useState('')
@@ -20,7 +22,11 @@ export default function DetailPeminjaman() {
     if (!id) return
     setError('')
     try {
-      setDetail(await apiGet('/peminjaman/' + id))
+      const res = await apiGet('/peminjaman/' + id)
+      setDetail(res)
+      if (Array.isArray(res.units) && res.units.length > 0) {
+        setScannedUnits(res.units)
+      }
     } catch (err) {
       setError(err.message)
     }
@@ -28,12 +34,42 @@ export default function DetailPeminjaman() {
 
   useEffect(() => { load() }, [load])
 
+  async function onScanUnit(code) {
+    setError(''); setNotice('')
+    if (!detail) return
+    try {
+      const res = await apiGet('/scan?code=' + encodeURIComponent(code))
+      if (!res.unit) {
+        setError(`"${code}" bukan barcode unit spesifik. Scan label unit (mis. ${detail.kode_alat}-U01).`)
+        return
+      }
+      if (Number(res.alat.id_alat) !== Number(detail.id_alat)) {
+        setError(`Unit ${res.unit.kode_unit} bukan milik ${detail.nama_alat}.`)
+        return
+      }
+      if (res.unit.status !== 'tersedia') {
+        setError(`Unit ${res.unit.kode_unit} berstatus "${res.unit.status}" dan tidak tersedia.`)
+        return
+      }
+      setScannedUnits((prev) => {
+        if (prev.some((u) => u.id_unit === res.unit.id_unit)) return prev
+        const next = [...prev, res.unit]
+        return next.slice(0, Math.max(1, Number(detail.jumlah)))
+      })
+      setNotice(`Unit ${res.unit.kode_unit} ditambahkan ke daftar serah-terima.`)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   async function approve() {
     if (!window.confirm(`Setujui peminjaman PJM-${id}?`)) return
     setBusy(true); setError(''); setNotice('')
     try {
-      await apiPost(`/peminjaman/${id}/setujui`, {})
-      setNotice('Peminjaman disetujui. Stok alat telah dikurangi.')
+      await apiPost(`/peminjaman/${id}/setujui`, {
+        unit_ids: scannedUnits.map((u) => u.id_unit),
+      })
+      setNotice('Peminjaman disetujui. Stok dan status unit telah diperbarui.')
       load()
     } catch (err) {
       setError(err.message)
@@ -82,11 +118,44 @@ export default function DetailPeminjaman() {
             <div><dt className="text-light-on-surface-variant">Kode Alat</dt><dd className="text-light-on-surface">{detail.kode_alat || '-'}</dd></div>
             <div><dt className="text-light-on-surface-variant">Tgl Pinjam</dt><dd className="text-light-on-surface tabular-nums">{detail.tgl_pinjam}</dd></div>
             <div><dt className="text-light-on-surface-variant">Rencana Kembali</dt><dd className="text-light-on-surface tabular-nums">{detail.tgl_kembali_rencana}</dd></div>
+            <div className="sm:col-span-2">
+              <dt className="text-light-on-surface-variant">Unit Terkait</dt>
+              <dd className="flex flex-wrap gap-2 mt-1">
+                {Array.isArray(detail.units) && detail.units.length > 0 ? detail.units.map((u) => (
+                  <span key={u.id_unit} className="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm">
+                    {u.kode_unit}
+                  </span>
+                )) : <span className="text-light-on-surface-variant">Dialokasikan otomatis saat disetujui</span>}
+              </dd>
+            </div>
             <div className="sm:col-span-2"><dt className="text-light-on-surface-variant">Catatan</dt><dd className="text-light-on-surface">{detail.catatan || '-'}</dd></div>
           </dl>
 
           {isPetugas && detail.status === 'menunggu' && (
-            <div className="flex flex-col gap-4 pt-2 border-t border-light-outline-variant">
+            <div className="flex flex-col gap-4 pt-3 border-t border-light-outline-variant">
+              <BarcodeScanBar
+                onScan={onScanUnit}
+                placeholder={`Scan label unit untuk diserahkan (maks. ${detail.jumlah} unit)`}
+                hint="Opsional; kosongkan untuk alokasi otomatis"
+                buttonLabel="Pilih Unit"
+              />
+              {scannedUnits.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-label-sm font-headline">Unit akan diserahkan ({scannedUnits.length}/{detail.jumlah}):</span>
+                  {scannedUnits.map((u) => (
+                    <button
+                      key={u.id_unit}
+                      type="button"
+                      onClick={() => setScannedUnits((prev) => prev.filter((x) => x.id_unit !== u.id_unit))}
+                      className="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-mono text-label-sm cursor-pointer"
+                      title="Klik untuk hapus"
+                    >
+                      {u.kode_unit} ×
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <label className="flex flex-col gap-2">
                 <span className="font-headline text-label-lg">Catatan Penolakan <span className="text-light-on-surface-variant font-body">(opsional)</span></span>
                 <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Contoh: stok sedang tidak tersedia"

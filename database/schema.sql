@@ -51,6 +51,22 @@ CREATE TABLE IF NOT EXISTS `alat` (
   INDEX `idx_alat_nama_alat` (`nama_alat`)
 ) ENGINE=InnoDB;
 
+-- ---------------------------------------------------------------- alat_unit (kode unik per unit barang, sesuai label Cetak Barcode)
+CREATE TABLE IF NOT EXISTS `alat_unit` (
+  `id_unit` INT NOT NULL AUTO_INCREMENT,
+  `id_alat` INT NOT NULL,
+  `kode_unit` VARCHAR(40) NOT NULL,
+  `nomor_unit` INT NOT NULL,
+  `status` ENUM('tersedia','dipinjam','rusak') NOT NULL DEFAULT 'tersedia',
+  `kondisi` ENUM('baik','rusak ringan','rusak berat') NOT NULL DEFAULT 'baik',
+  `catatan` VARCHAR(255) NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_unit`),
+  CONSTRAINT `uq_alat_unit_kode` UNIQUE (`kode_unit`),
+  CONSTRAINT `uq_alat_unit_nomor` UNIQUE (`id_alat`, `nomor_unit`),
+  CONSTRAINT `fk_alat_unit_alat` FOREIGN KEY (`id_alat`) REFERENCES `alat`(`id_alat`) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- ---------------------------------------------------------------- peminjaman
 CREATE TABLE IF NOT EXISTS `peminjaman` (
   `id_peminjaman` INT NOT NULL AUTO_INCREMENT,
@@ -70,6 +86,17 @@ CREATE TABLE IF NOT EXISTS `peminjaman` (
   CONSTRAINT `fk_peminjaman_alat` FOREIGN KEY (`id_alat`) REFERENCES `alat`(`id_alat`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_peminjaman_petugas` FOREIGN KEY (`id_petugas`) REFERENCES `users`(`id_user`) ON UPDATE CASCADE ON DELETE SET NULL,
   INDEX `idx_peminjaman_status` (`status`)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------- peminjaman_unit (unit spesifik yang dipinjam)
+CREATE TABLE IF NOT EXISTS `peminjaman_unit` (
+  `id_peminjaman_unit` INT NOT NULL AUTO_INCREMENT,
+  `id_peminjaman` INT NOT NULL,
+  `id_unit` INT NOT NULL,
+  PRIMARY KEY (`id_peminjaman_unit`),
+  CONSTRAINT `uq_peminjaman_unit` UNIQUE (`id_peminjaman`, `id_unit`),
+  CONSTRAINT `fk_pu_peminjaman` FOREIGN KEY (`id_peminjaman`) REFERENCES `peminjaman`(`id_peminjaman`) ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT `fk_pu_unit` FOREIGN KEY (`id_unit`) REFERENCES `alat_unit`(`id_unit`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------- pengembalian

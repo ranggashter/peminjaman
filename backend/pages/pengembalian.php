@@ -105,6 +105,7 @@ if (is_post()) {
                         [':j' => (int) $peminjaman['jumlah'], ':a' => (int) $peminjaman['id_alat']]
                     );
                 }
+                release_units_for_peminjaman($idPeminjaman, (int) $peminjaman['id_alat'], (int) $peminjaman['jumlah'], $kondisi);
 
                 $pdo->commit();
             } catch (Throwable $e) {
